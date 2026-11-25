@@ -1245,7 +1245,7 @@ var LINK_HS = 'https://hoangthuy802.github.io/ban-so-trung-son/';
   var API = 'https://script.google.com/macros/s/AKfycbyAy_69FQRoCsMLDbLQs2VZQW6MSh4srOZJ1jToiftibo5kFpXQu2Rx69Adw8j54RH6/exec';
   if (!/^https:/.test(API) || (typeof google !== 'undefined' && google.script)) return;
   var DS = ['hsVaoPhong', 'hsLuuTam', 'hsBaoRoiTab', 'hsKiemCau', 'hsGoiY', 'hsNopTep', 'hsNop', 'hsXemLai', 'hsDanhSachDe', 'hsCamXuc',
-    'phXemCon', 'phGuiPhanHoi', 'btlDanhSach', 'btlMoBai', 'btlGhiTienDo', 'btlCamXuc', 'btlBaiTiep', 'hsPhanMem'];
+    'phXemCon', 'phGuiPhanHoi', 'btlDanhSach', 'btlMoBai', 'btlGhiTienDo', 'btlCamXuc', 'btlBaiTiep', 'hsPhanMem', 'hsTen'];
   function tao(ok, hong) {
     var r = { withSuccessHandler: function (f) { return tao(f, hong); }, withFailureHandler: function (f) { return tao(ok, f); } };
     DS.forEach(function (ten) {
@@ -3334,6 +3334,18 @@ function tgAlbum(ma) {
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(link).then(xong, function () { prompt('Chép link này:', link); });
     else prompt('Chép link này:', link);
   };
+})();
+</script>
+<script>
+(function(){
+var ma=document.getElementById('oMaHS'),pin=document.getElementById('oPIN');if(!ma||!pin)return;
+var o=document.createElement('div');o.id='oTenHS';o.setAttribute('aria-live','polite');
+o.style.cssText='display:none;margin:8px 0;padding:10px 12px;border-radius:12px;background:#fff7d6;color:#1f2a52;font-weight:700;text-align:center';
+pin.parentNode.insertBefore(o,pin.nextSibling);var cu='',hen=0;
+function xem(){var m=ma.value.trim().toUpperCase(),p=pin.value.trim(),k=m+'|'+p;if(k===cu)return;cu=k;o.style.display='none';
+clearTimeout(hen);if(p.length<4||m.indexOf('-HS')<0||!(window.google&&google.script&&google.script.run))return;
+hen=setTimeout(function(){google.script.run.withSuccessHandler(function(t){if(!t||k!==cu)return;o.textContent='👋 Xin chào '+t+' ('+m+')';o.style.display='block';}).withFailureHandler(function(){}).hsTen(m,p);},700);}
+ma.addEventListener('input',xem);pin.addEventListener('input',xem);document.addEventListener('click',function(){setTimeout(xem,0);},true);
 })();
 </script>
 </body>
