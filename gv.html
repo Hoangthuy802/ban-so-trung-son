@@ -97,7 +97,7 @@ select { font:inherit; width:100%; padding:8px; border:1px solid var(--vien); bo
 </div>
 
 <div id="chieu" style="display:none;position:fixed;inset:0;z-index:90;background:#000">
-  <div style="position:absolute;top:6px;right:8px;z-index:2;display:flex;gap:6px"><button onclick="toanManChieu()">⛶ Toàn màn hình</button><button onclick="thoatChieu()">✕ Thoát chiếu</button></div>
+  <div style="position:absolute;top:6px;right:8px;z-index:2;display:flex;gap:6px"><select id="chieuLop" title="Lớp để gọi mã HS ngẫu nhiên" style="display:none"></select><button onclick="toanManChieu()">⛶ Toàn màn hình</button><button onclick="thoatChieu()">✕ Thoát chiếu</button></div>
   <div id="chieuKhung" style="position:absolute;inset:0"></div>
 </div>
 
@@ -225,13 +225,33 @@ function veTienDo() {
   h += k.de.length ? '<div class="cuon"><table><tr><th>Đề</th><th>Chế độ</th><th>Mở cho HS</th><th>Bài đã nộp</th><th>Điểm TB</th><th>Từ 5 điểm</th></tr>' +
     k.de.map(function (d) { return '<tr><td>' + esc(d.ma) + '<div class="nho">' + esc(d.ten) + '</div></td><td>' + esc(d.cheDo) + '</td><td>' + (d.dangMo ? '<span class="chip xanh">đang mở</span>' : '<span class="chip mo">chưa mở</span>') + '</td><td>' + d.nop + '</td><td>' + (d.tb === null ? '–' : d.tb) + '</td><td>' + (d.nop ? d.dat + '/' + d.nop : '–') + '</td></tr>'; }).join('') + '</table></div>'
     : '<div class="nho">Chưa có đề.</div>';
-  h += '</div><div class="the"><b>Từng học sinh</b> <span class="nho">(mã HS; dùng để nhắc em chưa vào học)</span>';
+  h += '</div><div class="the"><b>Từng học sinh</b> <span class="nho">(mã HS; dùng để nhắc em chưa vào học)</span> ' +
+    (k.hs.length ? '<button onclick="xuatTienDo()" style="margin-left:8px" title="Tải file CSV: mã HS + % học từng bài + điểm, mở được bằng Excel/Google Sheets">⬇️ Xuất tiến độ (CSV)</button>' : '');
   h += k.hs.length ? '<div class="cuon"><table><tr><th>Mã HS</th><th>Lớp</th>' + k.kp.map(function (b) { return '<th title="' + esc(b.ten) + '">' + esc(b.ma.replace(/^[A-Z]+\d-/, '')) + '</th>'; }).join('') + '<th>Ôn luyện</th><th>Kiểm tra</th></tr>' +
     k.hs.map(function (s) {
       return '<tr><td>' + esc(s.ma) + '</td><td>' + esc(s.lop) + '</td>' + s.kp.map(function (p) { return '<td>' + (p < 0 ? '<span class="mo">–</span>' : p + '%') + '</td>'; }).join('') +
         '<td>' + (s.onN ? s.onN + ' lượt · TB ' + s.onTB : '<span class="mo">chưa</span>') + '</td><td>' + (s.kt === null ? '<span class="mo">chưa</span>' : s.kt) + '</td></tr>';
     }).join('') + '</table></div>' : '<div class="nho">Chưa có học sinh khối này trong trang «Học sinh».</div>';
   $('vung').innerHTML = h + '</div>';
+}
+/* Xuất tiến độ khối đang xem ra CSV (chỉ MÃ HS, không tên; hàng 1 là tiêu đề): mỗi dòng một em, mỗi bài Khám phá một cột «% học», cuối dòng là Ôn luyện và Kiểm tra. Ô chưa học để TRỐNG để Sheets tính trung bình đúng. */
+function xuatTienDo() {
+  var k = TD && TD.khoi.filter(function (x) { return x.khoi === KHOI; })[0];
+  if (!k || !k.hs.length) { alert('Chưa có dữ liệu để xuất.'); return; }
+  var q = function (v) { v = v === null || v === undefined ? '' : String(v); return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  var dong = function (a) { return a.map(q).join(','); };
+  var d = new Date(), p2 = function (n) { return (n < 10 ? '0' : '') + n; };
+  var rows = [];
+  rows.push(dong(['Mã HS', 'Lớp'].concat(k.kp.map(function (b) { return b.ma + ' · ' + b.ten + ' (% học)'; }), ['Số bài đã xong', 'Ôn luyện (số lượt)', 'Ôn luyện (điểm TB)', 'Kiểm tra (điểm cao nhất)'])));
+  k.hs.forEach(function (s) {
+    var xong = s.kp.filter(function (x) { return x >= TD.nguong; }).length;
+    rows.push(dong([s.ma, s.lop].concat(s.kp.map(function (x) { return x < 0 ? '' : x; }), [xong, s.onN, s.onTB, s.kt])));
+  });
+  var blob = new Blob(['﻿' + rows.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  var ten = 'TinLab_tien-do_' + String(TD.mon).replace(/[^A-Za-z0-9]+/g, '') + '_khoi' + k.khoi + '_' + d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate()) + '.csv';
+  var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = ten;
+  document.body.appendChild(a); a.click();
+  setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
 }
 function o(a, b) { return '<div class="o"><b>' + esc(a) + '</b><span>' + esc(b) + '</span></div>'; }
 function tt(s) { return s === 'Mở' ? '<span class="chip xanh">đang mở</span>' : s === 'Đóng' ? '<span class="chip do">đóng</span>' : '<span class="chip mo">' + esc(s || 'nháp') + '</span>'; }
@@ -373,6 +393,14 @@ function chieuBai(ma) {
     f.style.cssText = 'width:100%;height:100%;border:0;background:#fff'; f.srcdoc = r.html;
     $('chieuKhung').innerHTML = ''; $('chieuKhung').appendChild(f);
     $('chieu').style.display = 'block'; document.body.style.overflow = 'hidden';
+    /* 🎲 Gọi mã HS ngẫu nhiên: chọn lớp → gửi danh sách MÃ vào trang bài */
+    var dl = r.dsLop || [], cur = null, sl = $('chieuLop');
+    var gui = function () { if (cur) { try { f.contentWindow.postMessage({ tl: 'dsHS', ds: cur.ds, lop: cur.lop }, '*'); } catch (e) {} } };
+    f.addEventListener('load', gui);
+    sl.innerHTML = '<option value="">🎲 Chọn lớp…</option>' + dl.map(function (x, i) { return '<option value="' + i + '">Lớp ' + esc(x.lop) + '</option>'; }).join('');
+    sl.style.display = dl.length ? '' : 'none';
+    sl.onchange = function () { cur = sl.value === '' ? null : dl[Number(sl.value)]; gui(); };
+    if (dl.length === 1) { sl.value = '0'; sl.onchange(); }
   }, function (m) { alert(m); });
 }
 function chieuChon() {
