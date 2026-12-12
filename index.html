@@ -233,6 +233,7 @@ canvas{display:block;max-width:100%}
 .sao.bung{animation:bung .6s ease} @keyframes bung{0%{transform:scale(.3);opacity:0}70%{transform:scale(1.15)}}
 /* giáo viên: tiến trình */
 .kpi.kpi5{grid-template-columns:repeat(5,1fr)} @media(max-width:860px){.kpi.kpi5{grid-template-columns:repeat(2,1fr)}}
+.tt.cho-tiep{background:rgba(167,139,250,.2);color:#ddd6fe}.o-tiep{display:flex;gap:6px;align-items:center;white-space:nowrap}.o-tiep input{width:auto;margin:0}#tiepHoi table input{width:80px;margin:0}
 .tt.chua-vao{background:rgba(148,163,184,.18);color:#cbd5e1}.tt.dang-lam{background:rgba(34,211,238,.18);color:#a5f3fc}.tt.da-nop{background:rgba(34,197,94,.18);color:#bbf7d0}
 .tt.het-gio{background:rgba(250,204,21,.18);color:#fde68a}.tt.gian-lan{background:rgba(248,113,113,.2);color:#fecaca}
 .tt.dang-lam:before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:#22d3ee;margin-right:6px;animation:nhay 1s infinite}
@@ -754,7 +755,7 @@ body.th-mo #m-lam-bai .hoi{display:none}
     <div id="gv-tien-trinh" class="gvp">
       <div class="kpi kpi5" id="kpiTT"></div>
       <div class="the" style="margin-bottom:14px"><h3 style="margin:0 0 8px">🏫 Tiến độ từng lớp</h3><div id="tienLop"></div></div>
-      <div class="the"><h3 style="margin:0 0 4px">👀 Từng em đang làm tới đâu (chỉ mã HS)</h3><p class="phu" id="capNhatTT" style="margin:0 0 8px"></p><button class="nut phu2 nho" id="nutXuatTT" style="margin:0 0 8px" title="Tải CSV: mã HS, lớp, trạng thái, điểm của đề đang chọn">⬇️ Xuất điểm đề này (CSV)</button><div style="overflow:auto"><table class="bang" id="bangTT"></table></div></div>
+      <div class="the"><h3 style="margin:0 0 4px">👀 Từng em đang làm tới đâu (chỉ mã HS)</h3><p class="phu" id="capNhatTT" style="margin:0 0 8px"></p><button class="nut phu2 nho" id="nutXuatTT" style="margin:0 0 8px" title="Tải CSV: mã HS, lớp, trạng thái, điểm của đề đang chọn">⬇️ Xuất điểm đề này (CSV)</button> <button class="nut phu2 nho" id="nutTiepChon" style="margin:0 0 8px;display:none" title="Em bị máy thu bài oan (vừa mở đã bị thu, lỡ bấm ra ngoài…): cho vào lại làm tiếp, giữ câu đã làm, bù phút còn lại">▶️ Cho làm tiếp các em đã chọn</button> <button class="nut phu2 nho" id="nutTiepHet" style="margin:0 0 8px;display:none">☑️ Chọn hết em bị máy thu</button><div id="tiepHoi" style="margin:0 0 8px"></div><div style="overflow:auto"><table class="bang" id="bangTT"></table></div></div>
     </div>
     <div id="gv-tong-quan" class="gvp" style="display:none">
       <div class="kpi" id="kpi"></div>
@@ -3170,7 +3171,7 @@ var MAY_THU = (function () {
     },
     gvTienTrinh: function (maDe) {
       var d = de(maDe), now = Date.now(), n = TL_chonCau(NH_THU, d).length, ma = {}, hang = [];
-      var dem = { chuaVao: 0, dangLam: 0, daNop: 0, hetGio: 0, gianLan: 0 };
+      var dem = { chuaVao: 0, dangLam: 0, daNop: 0, hetGio: 0, gianLan: 0, choTiep: 0 };
       for (var i = 1; i <= (d.lop === 7 ? 16 : 6); i++) ma[d.lop + 'A-HS' + (i < 10 ? '0' : '') + i] = 1;
       bai.forEach(function (b) { if (b.maDe === d.ma) ma[b.maHS] = 1; });
       Object.keys(phien).forEach(function (k) { if (phien[k].de.ma === d.ma) ma[phien[k].maHS] = 1; });
@@ -3179,9 +3180,9 @@ var MAY_THU = (function () {
         var ph = Object.keys(phien).map(function (k) { return phien[k]; }).filter(function (x) { return x.de.ma === d.ma && x.maHS === m && !x.xong && x.han > now; })[0];
         var b = bai.filter(function (x) { return x.maDe === d.ma && x.maHS === m; }).pop();
         if (ph) { h.tt = 'dang-lam'; h.conLai = (ph.han - now) / 1000; h.roi = ph.roi; h.lamDuoc = Object.keys(ph.tam || {}).filter(function (k) { return k.indexOf('tep_') !== 0; }).length; }
-        else if (b) { h.tt = /^Hết giờ/.test(b.lyDo) ? 'het-gio' : /^Gian lận/.test(b.lyDo) ? 'gian-lan' : 'da-nop'; h.lamDuoc = n; h.roi = b.roiTab; h.diem = b.diem10 !== null ? b.diem10 : b.kq.diemTN; h.diemLa10 = b.diem10 !== null; }
+        else if (b) { h.tt = /^Hết giờ/.test(b.lyDo) ? 'het-gio' : /^Gian lận/.test(b.lyDo) ? 'gian-lan' : 'da-nop'; h.lamDuoc = n; h.roi = b.roiTab; h.diem = b.diem10 !== null ? b.diem10 : b.kq.diemTN; h.diemLa10 = b.diem10 !== null; h.daLam = b.phut; h.mayThu = h.tt !== 'da-nop' && d.cheDo === 'Kiểm tra'; }
         else if (d.lop === 7 && /1[3-5]$/.test(m)) { var j = Number(m.slice(-1)) - 3; h.tt = 'dang-lam'; h.lamDuoc = [3, 6, 1][j]; h.conLai = [1260, 540, 1500][j]; h.roi = j === 1 ? 1 : 0; }   // dữ liệu thử
-        dem[{ 'chua-vao': 'chuaVao', 'dang-lam': 'dangLam', 'da-nop': 'daNop', 'het-gio': 'hetGio', 'gian-lan': 'gianLan' }[h.tt]]++;
+        dem[{ 'chua-vao': 'chuaVao', 'dang-lam': 'dangLam', 'da-nop': 'daNop', 'het-gio': 'hetGio', 'gian-lan': 'gianLan', 'cho-tiep': 'choTiep' }[h.tt]]++;
         hang.push(h);
       });
       return { de: { ma: d.ma, ten: d.ten, lop: d.lop, cheDo: d.cheDo, phut: d.phut, tieuHoc: TL_laTieuHoc(d.lop), gianLanToiDa: gioi(d) }, tongCau: n, luc: now, dem: dem, hs: hang };
@@ -3231,7 +3232,17 @@ var MAY_THU = (function () {
       return { daXem: Object.keys(dx).map(function (k) { return dx[k]; }), phanHoi: tin, moi: tin.filter(function (p) { return !p.doc; }).length };
     },
     gvDocPhanHoi: function (dong) { phanHoiThu.forEach(function (p) { if (p.dong === Number(dong)) p.doc = true; }); return { ok: true }; },
-    gvChoLamLai: function () { return { ok: true }; }
+    gvChoLamLai: function () { return { ok: true }; },
+    gvXemLamTiep: function (maDe, ds) {
+      var d = de(maDe);
+      return ds.map(function (m) { var b = bai.filter(function (x) { return x.maDe === d.ma && x.maHS === m; }).pop(); if (!b) return { ma: m, duoc: false, ly: 'không có bài của đề này' };
+        var may = !/^HS bấm/.test(b.lyDo); return { ma: m, duoc: may, lyDo: b.lyDo, daLam: b.phut, phutDe: d.phut, conLai: Math.max(1, Math.round((d.phut - b.phut) * 10) / 10), ly: may ? '' : 'em tự bấm nộp — không phải máy thu' }; });
+    },
+    gvChoLamTiep: function (maDe, ds) {
+      var d = de(maDe);
+      return ds.map(function (x) { var b = bai.filter(function (y) { return y.maDe === d.ma && y.maHS === x.ma; }).pop(); if (!b) return { ma: x.ma, ok: false, ly: 'không có bài' };
+        b.maDe = d.ma + ' (lượt cũ)'; ghi(d.ma, x.ma, 'Cô cho làm tiếp, bù ' + x.phut + ' phút', ''); return { ma: x.ma, ok: true, phut: x.phut, soCau: 0 }; });
+    }
   };
   return API;
 })();
@@ -4175,7 +4186,7 @@ function chaoXoay() {
 }
 
 /* ===================== GIÁO VIÊN: TIẾN TRÌNH TỪNG BÀI ===================== */
-var MAU_TT = { 'chua-vao': ['#64748b', 'Chưa vào'], 'dang-lam': ['#22d3ee', 'Đang làm'], 'da-nop': ['#22c55e', 'Đã nộp'], 'het-gio': ['#facc15', 'Hết giờ – máy thu'], 'gian-lan': ['#f87171', 'Bị thu (gian lận)'] };
+var MAU_TT = { 'chua-vao': ['#64748b', 'Chưa vào'], 'dang-lam': ['#22d3ee', 'Đang làm'], 'da-nop': ['#22c55e', 'Đã nộp'], 'het-gio': ['#facc15', 'Hết giờ – máy thu'], 'gian-lan': ['#f87171', 'Bị thu (gian lận)'], 'cho-tiep': ['#a78bfa', 'Cô cho làm tiếp'] };
 function gioPhut(s) { s = Math.max(0, Math.round(s)); var p = Math.floor(s / 60), g = s % 60; return (p < 10 ? '0' : '') + p + ':' + (g < 10 ? '0' : '') + g; }
 function taiTienTrinh() {
   if (!GV.de) return Promise.resolve();
@@ -4204,7 +4215,7 @@ function xuatKhamPha() {
 }
 function xuatDiemDe() {
   var t = GV.tt; if (!t || !t.hs.length) { alert('Chưa có dữ liệu của đề này. Cô chờ vài giây cho bảng tải xong rồi bấm lại nhé.'); return; }
-  var TEN = { 'chua-vao': 'Chưa vào', 'dang-lam': 'Đang làm', 'da-nop': 'Đã nộp', 'het-gio': 'Hết giờ', 'gian-lan': 'Thu do gian lận' };
+  var TEN = { 'chua-vao': 'Chưa vào', 'dang-lam': 'Đang làm', 'da-nop': 'Đã nộp', 'het-gio': 'Hết giờ', 'gian-lan': 'Thu do gian lận', 'cho-tiep': 'Cô cho làm tiếp (chưa vào lại)' };
   var hang = [['Mã HS', 'Mã PIN', 'Lớp', 'Đề', 'Trạng thái', 'Đã làm (câu)', 'Tổng số câu', '% hoàn thành', 'Điểm']];
   t.hs.forEach(function (h) {
     hang.push([h.ma, h.pin || '', h.lop, t.de.ma, TEN[h.tt] || h.tt, h.lamDuoc, h.tongCau, h.tongCau ? Math.round(h.lamDuoc * 100 / h.tongCau) : '', h.diem === null || h.diem === undefined ? '' : h.diem]);
@@ -4217,7 +4228,7 @@ function veTienTrinh() {
   $('kpiTT').innerHTML = [['⏳', d.chuaVao, 'chưa vào làm'], ['✍️', d.dangLam, 'đang làm bài'], ['📥', d.daNop, 'đã nộp'], ['⏰', d.hetGio, 'hết giờ – máy tự thu'], ['🚫', d.gianLan, 'bị thu do gian lận']]
     .map(function (k) { return '<div class="the"><div class="bieu">' + k[0] + '</div><div><b>' + k[1] + '</b><span>' + k[2] + '</span></div></div>'; }).join('');
   var lop = {};
-  t.hs.forEach(function (h) { var x = lop[h.lop] = lop[h.lop] || { n: 0, 'chua-vao': 0, 'dang-lam': 0, 'da-nop': 0, 'het-gio': 0, 'gian-lan': 0 }; x.n++; x[h.tt]++; });
+  t.hs.forEach(function (h) { var x = lop[h.lop] = lop[h.lop] || { n: 0, 'chua-vao': 0, 'dang-lam': 0, 'da-nop': 0, 'het-gio': 0, 'gian-lan': 0, 'cho-tiep': 0 }; x.n++; x[h.tt]++; });
   var ds = Object.keys(lop).sort();
   $('tienLop').innerHTML = ds.length ? ds.map(function (l) {
     var x = lop[l], xong = x['da-nop'] + x['het-gio'] + x['gian-lan'];
@@ -4227,14 +4238,64 @@ function veTienTrinh() {
   }).join('') + '<div class="chu-giai">' + Object.keys(MAU_TT).map(function (k) { return '<span style="--m:' + MAU_TT[k][0] + '">' + MAU_TT[k][1] + '</span>'; }).join('') + '</div>'
     : '<p class="phu">Trang «Học sinh» chưa có mã HS của khối ' + t.de.lop + '.</p>';
   $('capNhatTT').textContent = '🔄 Tự cập nhật mỗi 10 giây · lần cuối ' + new Date(GV.ttLuc).toLocaleTimeString('vi-VN') + ' · ' + t.de.ten + ' (' + t.de.phut + ' phút, ' + t.tongCau + ' câu)';
-  $('bangTT').innerHTML = '<tr><th>Lớp</th><th>Mã HS</th><th>Trạng thái</th><th>Tiến độ</th><th>Còn lại</th><th>Rời MH</th><th>Điểm</th></tr>' + t.hs.map(function (h) {
+  var kt = t.de.cheDo === 'Kiểm tra', soThu = 0; GV.chonTiep = GV.chonTiep || {};
+  t.hs.forEach(function (h) { if (h.mayThu) soThu++; else delete GV.chonTiep[h.ma]; });
+  var soChon = Object.keys(GV.chonTiep).length;
+  $('nutTiepChon').style.display = kt && soThu ? '' : 'none'; $('nutTiepHet').style.display = kt && soThu ? '' : 'none';
+  $('nutTiepChon').textContent = '▶️ Cho làm tiếp các em đã chọn' + (soChon ? ' (' + soChon + ')' : '');
+  $('bangTT').innerHTML = '<tr><th>Lớp</th><th>Mã HS</th><th>Trạng thái</th><th>Tiến độ</th><th>Còn lại</th><th>Rời MH</th><th>Điểm</th>' + (kt ? '<th>Cho làm tiếp</th>' : '') + '</tr>' + t.hs.map(function (h) {
     var con = h.tt === 'dang-lam' ? h.conLai - troi : 0;
+    var oTiep = !kt ? '' : '<td>' + (h.mayThu ? '<span class="o-tiep"><input type="checkbox" class="chonTiep" data-ma="' + an(h.ma) + '"' + (GV.chonTiep[h.ma] ? ' checked' : '') + ' title="Chọn để cho làm tiếp cùng lúc"><button class="nut phu2 nho nutTiep" data-ma="' + an(h.ma) + '">▶️ Cho làm tiếp</button><span class="phu">đã làm ' + soVN(h.daLam || 0, 1) + '′</span></span>'
+      : h.tt === 'cho-tiep' ? '<span class="phu">⏳ chờ em vào lại · bù ' + soVN(h.bu || 0, 1) + '′</span>' : h.lamTiep ? '<span class="phu">▶️ đã cho làm tiếp, bù ' + soVN(h.lamTiep, 1) + '′</span>' : '') + '</td>';
     return '<tr><td>' + an(h.lop) + '</td><td><b>' + an(h.ma) + '</b></td><td><span class="tt ' + h.tt + '">' + MAU_TT[h.tt][1] + '</span></td>' +
       '<td><div style="display:flex;gap:8px;align-items:center"><div class="mini"><i style="width:' + (h.tongCau ? h.lamDuoc / h.tongCau * 100 : 0) + '%"></i></div><span class="phu">' + h.lamDuoc + '/' + h.tongCau + '</span></div></td>' +
       '<td>' + (h.tt === 'dang-lam' ? (con > 0 ? gioPhut(con) : '⏳ máy đang thu') : '—') + '</td><td>' + (h.roi ? '⚠️ ' + h.roi + (t.de.gianLanToiDa ? '/' + t.de.gianLanToiDa : '') : '0') + '</td>' +
-      '<td><b>' + (h.diem === null || h.diem === undefined ? '—' : soVN(h.diem, 2) + (h.diemLa10 ? '' : ' <span class="phu">(TN)</span>')) + '</b></td></tr>';
+      '<td><b>' + (h.diem === null || h.diem === undefined ? '—' : soVN(h.diem, 2) + (h.diemLa10 ? '' : ' <span class="phu">(TN)</span>')) + '</b></td>' + oTiep + '</tr>';
   }).join('');
 }
+/* ▶️ CHO LÀM TIẾP (12/12/2026): em bị MÁY THU bài oan → cô cho vào lại làm tiếp: giữ câu đã làm, giữ thứ tự câu và A–D, bù phút còn lại.
+ * Hỏi lại trước khi làm: mã HS · phút đã làm · phút bù (= thời gian của đề − phút đã làm, cô sửa được). */
+function hoiLamTiep(dsMa) {
+  var h = $('tiepHoi'), de = GV.de;
+  if (!dsMa.length) { h.innerHTML = '<span class="phu">Cô tích chọn ít nhất một em bị máy thu bài nhé.</span>'; return; }
+  h.innerHTML = '<span class="phu">⏳ Đang tính thời gian của từng em…</span>';
+  goi('gvXemLamTiep', de, dsMa).then(function (ds) {
+    var duoc = ds.filter(function (x) { return x.duoc; }), khong = ds.filter(function (x) { return !x.duoc; });
+    if (!duoc.length) { h.innerHTML = '<span class="phu">Không có em nào cho làm tiếp được: ' + khong.map(function (x) { return an(x.ma) + ' (' + an(x.ly) + ')'; }).join('; ') + '.</span>'; return; }
+    h.innerHTML = '<div class="loi-the" style="background:rgba(167,139,250,.12);border-color:rgba(167,139,250,.45);display:block"><b>▶️ Cho ' + duoc.length + ' em làm tiếp đề ' + an(de) + '</b>' +
+      '<p class="phu" style="margin:6px 0">Thời gian của đề: <b>' + soVN(duoc[0].phutDe, 1) + ' phút</b>. Phút bù = thời gian của đề − phút đã làm tới lúc bị thu (cô sửa được). Em vào lại bằng mã của mình: thấy đủ câu đã làm, thứ tự câu và A–D như cũ; đồng hồ chạy từ lúc em vào lại. Nộp lại thì máy chấm lại; bài cũ giữ trong sổ là «lượt cũ».</p>' +
+      '<div style="overflow:auto"><table class="bang"><tr><th>Mã HS</th><th>Lí do máy thu</th><th>Đã làm (phút)</th><th>Bù (phút)</th></tr>' + duoc.map(function (x) {
+        return '<tr><td><b>' + an(x.ma) + '</b></td><td>' + an(x.lyDo) + '</td><td>' + soVN(x.daLam, 1) + '</td><td><input type="number" min="1" max="240" step="0.5" class="phutTiep" data-ma="' + an(x.ma) + '" value="' + x.conLai + '"></td></tr>';
+      }).join('') + '</table></div>' + (khong.length ? '<p class="phu">Không cho làm tiếp được: ' + khong.map(function (x) { return an(x.ma) + ' (' + an(x.ly) + ')'; }).join('; ') + '.</p>' : '') +
+      '<div class="huy" style="margin-top:8px"><button class="nut xanh" id="tiepDongY">✅ Đồng ý cho làm tiếp</button><button class="nut phu2" id="tiepHuy">Huỷ</button></div></div>';
+    h.scrollIntoView({ block: 'nearest' });
+    $('tiepHuy').onclick = function () { h.innerHTML = ''; };
+    $('tiepDongY').onclick = function () {
+      var gui = [], sai = '';
+      h.querySelectorAll('.phutTiep').forEach(function (o) { var v = Number(String(o.value).replace(',', '.')); if (!(v > 0 && v <= 240)) sai = o.dataset.ma; gui.push({ ma: o.dataset.ma, phut: v }); });
+      if (sai) { alert('Số phút bù của ' + sai + ' chưa đúng (từ 1 tới 240).'); return; }
+      $('tiepDongY').disabled = true; $('tiepDongY').textContent = '⏳ Đang mở…';
+      goi('gvChoLamTiep', de, gui).then(function (kq) {
+        var ok = kq.filter(function (x) { return x.ok; }), loi = kq.filter(function (x) { return !x.ok; });
+        GV.chonTiep = {}; keu('dung');
+        h.innerHTML = '<span class="phu">✅ Đã cho làm tiếp: ' + (ok.map(function (x) { return '<b>' + an(x.ma) + '</b> (bù ' + soVN(x.phut, 1) + '′, giữ ' + x.soCau + ' câu)'; }).join(', ') || 'không em nào') +
+          (loi.length ? ' · ⚠️ chưa được: ' + loi.map(function (x) { return an(x.ma) + ' (' + an(x.ly) + ')'; }).join('; ') : '') + '. Các em đăng nhập lại bằng mã của mình để làm tiếp.</span>';
+        taiTienTrinh();
+      }).catch(function (e) { h.innerHTML = '⚠️ Chưa cho làm tiếp được: ' + an(e.message || e); });
+    };
+  }).catch(function (e) { h.innerHTML = '⚠️ ' + an(e.message || e); });
+}
+$('bangTT').addEventListener('change', function (e) {
+  var o = e.target; if (!o.classList || !o.classList.contains('chonTiep')) return;
+  GV.chonTiep = GV.chonTiep || {}; if (o.checked) GV.chonTiep[o.dataset.ma] = 1; else delete GV.chonTiep[o.dataset.ma];
+  veTienTrinh();
+});
+$('bangTT').addEventListener('click', function (e) {
+  var o = e.target.closest ? e.target.closest('.nutTiep') : null; if (!o) return;
+  hoiLamTiep([o.dataset.ma]);
+});
+$('nutTiepChon').onclick = function () { hoiLamTiep(Object.keys(GV.chonTiep || {})); };
+$('nutTiepHet').onclick = function () { GV.chonTiep = {}; ((GV.tt || {}).hs || []).forEach(function (h) { if (h.mayThu) GV.chonTiep[h.ma] = 1; }); veTienTrinh(); };
 setInterval(function () {
   if (!$('m-gv').classList.contains('on') || $('gv-tien-trinh').style.display === 'none' || document.hidden || chup()) return;
   GV.nhip = (GV.nhip || 0) + 1;
