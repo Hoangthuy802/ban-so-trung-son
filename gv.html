@@ -405,7 +405,7 @@ function chieuBai(ma) {
 }
 function chieuChon() {
   var v = $('lopGan') ? $('lopGan').value : '';
-  if (!/-B\d+$/i.test(v)) { alert('Chỉ chiếu được bài Khám phá. Thầy cô chọn một bài ở mục «Bài Khám phá» nhé.'); return; }
+  if (!/-B\d+[A-Z]?$/i.test(v)) { alert('Chỉ chiếu được bài Khám phá. Thầy cô chọn một bài ở mục «Bài Khám phá» nhé.'); return; }
   chieuBai(v);
 }
 function thoatChieu() {
