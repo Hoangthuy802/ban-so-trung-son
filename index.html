@@ -444,6 +444,22 @@ body.th-mo #m-lam-bai .hoi{display:none}
 .thk-hop .ndh .the-con button.on{background:#fff;font-weight:700;position:relative;top:1px}
 .thk-hop .nuth{display:flex;justify-content:flex-end;gap:8px;padding:8px 12px;border-top:1px solid #e1e4e8;background:#fafbfc}
 .thk-hop .nuth button.chinh{background:#0b5cad;color:#fff;border-color:#0b5cad}
+.thk-hop .xt-hop{width:440px;max-width:100%;box-sizing:border-box}
+.thk-hop .xt-hop [data-p]{display:flex;flex-direction:column;gap:8px;min-height:250px}
+.thk-hop .xt-hop .muc{font-weight:600;border-bottom:1px solid #e1e4e8;padding-bottom:2px}
+.thk-hop .xt-hop .hai{display:flex;gap:14px;align-items:flex-start}
+.thk-hop .xt-hop .cot{display:flex;flex-direction:column;gap:3px}
+.thk-hop .xt-hop .hai>.cot{flex:1}
+.thk-hop .xt-hop .hai>.cot.rong{flex:2}
+.thk-hop .xt-hop .cot.phai{padding-top:18px;gap:6px}
+.thk-hop .xt-hop .cot select,.thk-hop .xt-hop .cot input[type=text]{flex:none;width:100%;box-sizing:border-box}
+.thk-hop .xt-hop textarea{min-height:0;resize:none}
+.thk-hop .xt-hop select:disabled{background:#f1f3f5;color:#999}
+.thk-hop .xt-hop .tich{display:flex;gap:6px;align-items:center}
+.thk-hop .xt-hop .bieu{font-size:34px;margin-top:8px}
+.thk-hop .nuth button.trai{margin-right:auto}
+.thx-luoi .xt-nhac{position:absolute;left:30%;top:100%;width:170px;white-space:pre-wrap;text-align:left;background:#ffffe1;border:1px solid #666;box-shadow:2px 2px 6px rgba(0,0,0,.25);padding:5px 7px;font-size:12px;font-weight:400;color:#222;line-height:1.35;z-index:7;pointer-events:none}
+.thx-luoi .xt-nhac b{display:block}
 .thk-hop .bao{display:flex;gap:12px;align-items:flex-start}
 .thk-hop .bao .bt{font-size:30px;line-height:1}
 .thk-menu{position:absolute;z-index:60;background:#fff;border:1px solid #9aa4b2;border-radius:4px;box-shadow:0 6px 20px rgba(0,0,0,.25);padding:4px 0;min-width:200px}
@@ -1575,6 +1591,15 @@ function TH_tinhCT(trang, f, nho) {
     if (ten === 'AVERAGE') { ds = phang(ts); if (!ds.length) throw '#DIV/0!'; return ds.reduce(function (a, b) { return a + b; }, 0) / ds.length; }
     if (ten === 'COUNT') { return phang(ts, true).length; }
     if (ten === 'ROUND') { var k = Math.pow(10, so(ts[1] || 0)); return Math.round(so(ts[0]) * k) / k; }
+    /* hàm thường dùng trong điều kiện Custom của Data Validation */
+    function mot1(v) { if (v && typeof v === 'object' && v.vung) { var x = cacGT(v.vung); if (x.length !== 1) throw '#VALUE!'; v = x[0]; } return v; }
+    if (ten === 'LEN') { var l = mot1(ts[0]); return l === null || l === undefined ? 0 : String(l).length; }
+    if (ten === 'ISNUMBER') { return typeof mot1(ts[0]) === 'number'; }
+    if (ten === 'ISTEXT') { var c = mot1(ts[0]); return typeof c === 'string' && c !== ''; }
+    if (ten === 'AND') { return ts.every(function (v) { return !!so(mot1(v)); }); }
+    if (ten === 'OR') { return ts.some(function (v) { return !!so(mot1(v)); }); }
+    if (ten === 'NOT') { return !so(mot1(ts[0])); }
+    if (ten === 'COUNTIF') { if (!ts[0] || !ts[0].vung) throw '#VALUE!'; var tim = String(mot1(ts[1])).toLowerCase(); return cacGT(ts[0].vung).filter(function (g) { return g !== null && String(g).toLowerCase() === tim; }).length; }
     if (ten === 'IF') { var dk = ts[0]; return (dk && dk !== 0) ? (ts[1] === undefined ? true : ts[1]) : (ts[2] === undefined ? false : ts[2]); }
     throw '#NAME?';
   }
@@ -2010,8 +2035,9 @@ var THK = (function () {
     }
     function saiXT(a) {
       var x = TH_xtCuaO(st, st.tr || 0, a), v = T().o[a];
-      if (!x || x.kieu === 'any' || v === undefined || v === '') return false;
-      var g = TH_dc(a); return !hopLe(x, gt(g.r, g.c, {}));
+      if (!x || x.kieu === 'any') return false;
+      if (v === undefined || v === '') return x.bo === false;
+      var g = TH_dc(a); return !hopLe(x, gt(g.r, g.c, {}), a);
     }
     function veFx() {
       var fx = root.querySelector('.thx-fx'); if (!fx) return;
@@ -2048,6 +2074,7 @@ var THK = (function () {
           if (l && r === l.r1 && c >= l.c1 && c <= l.c2) { var co = st.loc.dk && st.loc.dk[TH_tenCot(c)]; them += '<button class="loc-nut' + (co ? ' co' : '') + '" data-loc="' + c + '" title="Lọc / sắp xếp cột ' + TH_tenCot(c) + '">' + (co ? '⧩' : '▾') + '</button>'; }
           if (r === g.r2 && c === g.c2 && !sua) them += '<span class="keo" data-keo="1" title="Kéo để sao chép (Fill)"></span>';
           if (r === sel.b.r && c === sel.b.c && !sua) { var x = TH_xtCuaO(st, st.tr || 0, a); if (x && x.kieu === 'list' && x.tha !== false) cl += ' co-ds', them += '<button class="ds-nut" data-ds="1" title="Chọn trong danh sách">▼</button>'; }
+          if (r === sel.b.r && c === sel.b.c && !sua) { var y = TH_xtCuaO(st, st.tr || 0, a); if (y && y.hienNhac !== false && (y.itd || y.ind)) { if (cl.indexOf(' co-ds') < 0) cl += ' co-ds'; them += '<span class="xt-nhac">' + (y.itd ? '<b>' + H(y.itd) + '</b>' : '') + H(y.ind || '') + '</span>'; } }
           h.push('<td class="' + cl + '" data-r="' + r + '" data-c="' + c + '" style="' + sty.join(';') + '">' + H(hienGT(v, d.nf)) + them + '</td>');
         }
         h.push('</tr>');
@@ -2156,15 +2183,29 @@ var THK = (function () {
       while (an(sel.b.r) && huong === 'len' && sel.b.r > 1) sel.b.r--;
       sel.a = { r: sel.b.r, c: sel.b.c }; sel.them = [];
     }
-    function hopLe(x, v) {
-      if (!x || x.kieu === 'any' || v === '' || v === null || v === undefined) return true;
+    function hopLe(x, v, a) {
+      if (!x || x.kieu === 'any') return true;
+      if (v === '' || v === null || v === undefined) return x.bo !== false;
       if (x.kieu === 'list') return dsMuc(x).some(function (m) { return TH_boDau(m) === TH_boDau(typeof v === 'number' ? hienGT(v) : v) || (typeof v === 'number' && Number(TH_docNhap(m)) === v); });
-      var n = typeof v === 'number' ? v : NaN;
-      if (x.kieu === 'textLength') n = String(v).length;
-      else if (typeof v !== 'number') return false;
-      if (x.kieu === 'whole' && Math.round(n) !== n) return false;
-      var g1 = soCua(x.gt1), g2 = soCua(x.gt2);
+      if (x.kieu === 'custom') return dungCT(x, v, a);
+      var doc = x.kieu === 'date' ? ngayCua : x.kieu === 'time' ? gioCua : null, n, g1, g2;
+      if (doc) { n = doc(v); g1 = doc(x.gt1); g2 = doc(x.gt2); if (isNaN(n)) return false; }
+      else {
+        if (x.kieu === 'textLength') n = String(v).length; else if (typeof v !== 'number') return false; else n = v;
+        if (x.kieu === 'whole' && Math.round(n) !== n) return false;
+        g1 = soCua(x.gt1); g2 = soCua(x.gt2);
+      }
       return { between: n >= g1 && n <= g2, notBetween: n < g1 || n > g2, equal: n === g1, notEqual: n !== g1, greater: n > g1, less: n < g1, greaterEq: n >= g1, lessEq: n <= g1 }[x.phep || 'between'];
+    }
+    function ngayCua(t) { var m = /^\s*(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})\s*$/.exec(String(t)); if (!m) return NaN; var d = new Date(Date.UTC(+m[3], m[2] - 1, +m[1])); return d.getUTCDate() === +m[1] && d.getUTCMonth() === m[2] - 1 ? d.getTime() / 864e5 : NaN; }
+    function gioCua(t) { var m = /^\s*(\d{1,2}):(\d{2})(:(\d{2}))?\s*$/.exec(String(t)); return m && +m[1] < 24 && +m[2] < 60 ? (+m[1] * 3600 + +m[2] * 60 + +(m[4] || 0)) / 86400 : NaN; }
+    function dungCT(x, v, a) {   // Custom: công thức viết theo ô đầu vùng, các ô sau dịch địa chỉ tương đối như Excel
+      var g = TH_vung(x.o), o = TH_dc(a); if (!g || !o) return true;
+      var f = TH_dichCT(chuanCT(x.ct), o.r - g.r1, o.c - g.c1), co = Object.prototype.hasOwnProperty.call(T().o, a), cu = T().o[a];
+      T().o[a] = v;
+      var k = TH_tinhCT(T(), f, {});
+      if (co) T().o[a] = cu; else delete T().o[a];
+      return k === true || (typeof k === 'number' && k !== 0);
     }
     function soCua(t) { if (t === undefined || t === null || t === '') return NaN; var s = String(t).trim(); if (/^=/.test(s)) { var v = TH_tinhCT(T(), s, {}); return typeof v === 'number' ? v : NaN; } var n = TH_docNhap(s); return typeof n === 'number' ? n : NaN; }
     function dsMuc(x) {
@@ -2176,7 +2217,7 @@ var THK = (function () {
       if (!sua) return true;
       var s = sua, a = A(s.r, s.c), chu = s.input.value, v = /^\s*=/.test(chu) ? chuanCT(chu.trim()) : TH_docNhap(chu);
       var x = TH_xtCuaO(st, st.tr || 0, a);
-      if (x && String(chu).trim() !== '' && !hopLe(x, v)) { baoSaiXT(x, a, chu, huong); return false; }
+      if (x && (String(chu).trim() !== '' || (x.bo === false && raw(s.r, s.c) !== undefined)) && !hopLe(x, String(chu).trim() === '' ? '' : v, a)) { baoSaiXT(x, a, chu, huong); return false; }
       ghiO(a, v); sua = null;
       if (huong && huong !== 'giu') diChuyen(huong);
       veLuoi(); veFx(); var lu = root.querySelector('.thx-luoi'); if (lu) lu.focus();
@@ -2363,46 +2404,77 @@ var THK = (function () {
       if (sua && !chotSua('giu')) return;
       var g = vungChon(), cu = TH_xtCuaO(st, st.tr || 0, A(g.r1, g.c1)) || { kieu: 'any', phep: 'between', bao: { bat: true, kieu: 'stop' } };
       var b = cu.bao || { bat: true, kieu: 'stop' }, the2 = 'set';
-      var nd = $e('div');
-      nd.innerHTML = '<div>Áp cho vùng: <b>' + TH_vungChu(g) + '</b></div><div class="the-con"><button data-t="set" class="on">Settings</button><button data-t="in">Input Message</button><button data-t="err">Error Alert</button></div>' +
-        '<div data-p="set"><div style="font-weight:600;margin-bottom:4px">Validation criteria</div>' +
-        '<div class="dong"><span>Allow:</span><select class="al"><option value="any">Any value</option><option value="whole">Whole number</option><option value="decimal">Decimal</option><option value="list">List</option><option value="textLength">Text length</option></select></div>' +
-        '<div class="dong dd"><span>Data:</span><select class="ph"><option value="between">between</option><option value="notBetween">not between</option><option value="equal">equal to</option><option value="notEqual">not equal to</option><option value="greater">greater than</option><option value="less">less than</option><option value="greaterEq">greater than or equal to</option><option value="lessEq">less than or equal to</option></select></div>' +
-        '<div class="dong g1d"><span class="g1n">Minimum:</span><input type="text" class="g1"></div><div class="dong g2d"><span>Maximum:</span><input type="text" class="g2"></div>' +
-        '<div class="dong nd2"><span>Source:</span><input type="text" class="ng" placeholder="vd =$A$2:$A$6"></div><label class="nd2"><input type="checkbox" class="tha" checked> In-cell dropdown</label></div>' +
-        '<div data-p="in" style="display:none"><div class="dong"><span>Title:</span><input type="text" class="itd"></div><div class="dong"><span>Input message:</span><input type="text" class="ind"></div></div>' +
-        '<div data-p="err" style="display:none"><label><input type="checkbox" class="bat"> Show error alert after invalid data is entered</label>' +
-        '<div class="dong"><span>Style:</span><select class="kb"><option value="stop">⛔ Stop</option><option value="warning">⚠️ Warning</option><option value="information">ℹ️ Information</option></select></div>' +
-        '<div class="dong"><span>Title:</span><input type="text" class="td"></div><div class="dong"><span>Error message:</span><input type="text" class="lm"></div></div>';
+      var BIEU = { stop: '⛔', warning: '⚠️', information: 'ℹ️' };
+      function chon(cls, ds) { return '<select class="' + cls + '">' + ds.map(function (m) { return '<option value="' + m[0] + '">' + m[1] + '</option>'; }).join('') + '</select>'; }
+      function tich(cls, chu, them) { return '<label class="tich ' + (them || '') + '"><input type="checkbox" class="' + cls + '"> ' + chu + '</label>'; }
+      var nd = $e('div', 'xt-hop');
+      nd.innerHTML = '<div class="the-con"><button data-t="set">Settings</button><button data-t="in">Input Message</button><button data-t="err">Error Alert</button></div>' +
+        '<div data-p="set"><div class="muc">Validation criteria</div>' +
+        '<div class="hai"><div class="cot"><span>Allow:</span>' + chon('al', [['any', 'Any value'], ['whole', 'Whole number'], ['decimal', 'Decimal'], ['list', 'List'], ['date', 'Date'], ['time', 'Time'], ['textLength', 'Text length'], ['custom', 'Custom']]) + '</div>' +
+        '<div class="cot phai">' + tich('bo', 'Ignore blank', 'kieu') + tich('tha', 'In-cell dropdown', 'nd2') + '</div></div>' +
+        '<div class="cot"><span>Data:</span>' + chon('ph', [['between', 'between'], ['notBetween', 'not between'], ['equal', 'equal to'], ['notEqual', 'not equal to'], ['greater', 'greater than'], ['less', 'less than'], ['greaterEq', 'greater than or equal to'], ['lessEq', 'less than or equal to']]) + '</div>' +
+        '<div class="cot g1d"><span class="g1n"></span><input type="text" class="g1"></div><div class="cot g2d"><span class="g2n"></span><input type="text" class="g2"></div>' +
+        '<div class="cot nd2"><span>Source:</span><input type="text" class="ng"></div><div class="cot ctd"><span>Formula:</span><input type="text" class="ct"></div>' +
+        tich('caccho', 'Apply these changes to all other cells with the same settings') + '</div>' +
+        '<div data-p="in">' + tich('hn', 'Show input message when cell is selected') + '<div class="muc">When cell is selected, show this input message:</div>' +
+        '<div class="cot"><span>Title:</span><input type="text" class="itd"></div><div class="cot"><span>Input message:</span><textarea class="ind" rows="4"></textarea></div></div>' +
+        '<div data-p="err">' + tich('bat', 'Show error alert after invalid data is entered') + '<div class="muc">When user enters invalid data, show this error alert:</div>' +
+        '<div class="hai"><div class="cot"><span>Style:</span>' + chon('kb', [['stop', 'Stop'], ['warning', 'Warning'], ['information', 'Information']]) + '<span class="bieu"></span></div>' +
+        '<div class="cot rong"><span>Title:</span><input type="text" class="td"><span>Error message:</span><textarea class="lm" rows="4"></textarea></div></div></div>';
       function q(s) { return nd.querySelector(s); }
-      q('.al').value = cu.kieu || 'any'; q('.ph').value = cu.phep || 'between'; q('.g1').value = cu.gt1 || ''; q('.g2').value = cu.gt2 || ''; q('.ng').value = cu.nguon || ''; q('.tha').checked = cu.tha !== false;
-      q('.bat').checked = b.bat !== false; q('.kb').value = b.kieu || 'stop'; q('.td').value = b.tieu_de || ''; q('.lm').value = b.loi || ''; q('.itd').value = cu.itd || ''; q('.ind').value = cu.ind || '';
+      function dat(x) {
+        var bx = x.bao || { bat: true, kieu: 'stop' };
+        q('.al').value = x.kieu || 'any'; q('.ph').value = x.phep || 'between'; q('.g1').value = x.gt1 || ''; q('.g2').value = x.gt2 || ''; q('.ng').value = x.nguon || ''; q('.ct').value = x.ct || '';
+        q('.bo').checked = x.bo !== false; q('.tha').checked = x.tha !== false; q('.hn').checked = x.hienNhac !== false; q('.itd').value = x.itd || ''; q('.ind').value = x.ind || '';
+        q('.bat').checked = bx.bat !== false; q('.kb').value = bx.kieu || 'stop'; q('.td').value = bx.tieu_de || ''; q('.lm').value = bx.loi || '';
+      }
+      function coSoSanh(k) { return k === 'whole' || k === 'decimal' || k === 'date' || k === 'time' || k === 'textLength'; }
+      function haiGT(p) { return p === 'between' || p === 'notBetween'; }
       function hien() {
-        var k = q('.al').value, p = q('.ph').value, so = k === 'whole' || k === 'decimal' || k === 'textLength';
-        nd.querySelectorAll('.dd').forEach(function (x) { x.style.display = so ? '' : 'none'; });
-        nd.querySelectorAll('.g1d').forEach(function (x) { x.style.display = so ? '' : 'none'; });
-        nd.querySelectorAll('.g2d').forEach(function (x) { x.style.display = so && (p === 'between' || p === 'notBetween') ? '' : 'none'; });
-        q('.g1n').textContent = (p === 'between' || p === 'notBetween' || p === 'greater' || p === 'greaterEq') ? 'Minimum:' : (p === 'less' || p === 'lessEq') ? 'Maximum:' : 'Value:';
-        nd.querySelectorAll('.nd2').forEach(function (x) { x.style.display = k === 'list' ? '' : 'none'; });
+        var k = q('.al').value, p = q('.ph').value, so = coSoSanh(k), hai = haiGT(p);
+        var lon = p === 'greater' || p === 'greaterEq', nho = p === 'less' || p === 'lessEq';
+        var ten = k === 'date' ? ['Start date:', 'End date:', 'Date:'] : k === 'time' ? ['Start time:', 'End time:', 'Time:'] : ['Minimum:', 'Maximum:', k === 'textLength' ? 'Length:' : 'Value:'];
+        q('.g1n').textContent = hai || lon ? ten[0] : nho ? ten[1] : ten[2]; q('.g2n').textContent = ten[1];
+        function an(s, co) { nd.querySelectorAll(s).forEach(function (x) { x.style.display = co ? '' : 'none'; }); }
+        q('.ph').disabled = !so; q('.bo').disabled = k === 'any';
+        an('.g1d', so); an('.g2d', so && hai); an('.nd2', k === 'list'); an('.ctd', k === 'custom');
+        q('.bieu').textContent = BIEU[q('.kb').value];
         nd.querySelectorAll('[data-p]').forEach(function (x) { x.style.display = x.dataset.p === the2 ? '' : 'none'; });
         nd.querySelectorAll('.the-con button').forEach(function (x) { x.classList.toggle('on', x.dataset.t === the2); });
       }
-      q('.al').onchange = hien; q('.ph').onchange = hien;
+      dat(cu);
+      q('.al').onchange = hien; q('.ph').onchange = hien; q('.kb').onchange = hien;
       nd.querySelectorAll('.the-con button').forEach(function (x) { x.onclick = function () { the2 = x.dataset.t; hien(); }; });
       hien();
-      hop(goc, 'Data Validation', nd, [['OK', 'chinh', function () {
-        var k = q('.al').value, x = { tr: st.tr || 0, o: TH_vungChu(g), kieu: k, bao: { bat: q('.bat').checked, kieu: q('.kb').value, tieu_de: q('.td').value.trim(), loi: q('.lm').value.trim() }, itd: q('.itd').value, ind: q('.ind').value };
-        if (k === 'whole' || k === 'decimal' || k === 'textLength') {
-          x.phep = q('.ph').value; x.gt1 = q('.g1').value.trim(); if (x.phep === 'between' || x.phep === 'notBetween') x.gt2 = q('.g2').value.trim();
-          if (x.gt1 === '' || ((x.phep === 'between' || x.phep === 'notBetween') && x.gt2 === '')) { bao(goc, 'Em nhập giá trị cho điều kiện nhé.'); return false; }
-        }
-        if (k === 'list') { x.nguon = q('.ng').value.trim(); x.tha = q('.tha').checked; if (!x.nguon) { bao(goc, 'Em nhập Source (nguồn) cho danh sách.'); return false; } }
-        luuHoan(); st.xt = st.xt || []; st.xt.push(x);
-        ghiNK(kh, 'xac_thuc', x.o, k, x.phep || '', x.gt1 || x.nguon || '', x.bao.kieu, x.bao.tieu_de);
-        daSua(); veLuoi();
-      }], ['Huỷ (Cancel)', '', null, 1], ['Xoá hết (Clear All)', '', function () {
-        luuHoan(); st.xt = st.xt || []; st.xt.push({ tr: st.tr || 0, o: TH_vungChu(g), kieu: 'any', bao: { bat: false } }); ghiNK(kh, 'xac_thuc', TH_vungChu(g), 'any'); daSua(); veLuoi();
-      }]]);
+      function loi(chu) { hop(goc, 'Microsoft Excel', '<div class="bao"><span class="bt">⛔</span><div>' + H(chu) + '</div></div>'); return false; }
+      function kiem(x) {
+        if (x.kieu === 'list' && !x.nguon) return 'You must enter a source for the list. (Em nhập Source cho danh sách.)';
+        if (x.kieu === 'custom' && !x.ct) return 'You must enter a formula. (Em nhập công thức.)';
+        if (!coSoSanh(x.kieu)) return '';
+        var hai = haiGT(x.phep), doc = x.kieu === 'date' ? ngayCua : x.kieu === 'time' ? gioCua : soCua;
+        if (x.gt1 === '' || (hai && x.gt2 === '')) return hai ? 'You must enter both a Minimum and a Maximum. (Em nhập đủ cả hai giá trị.)' : 'You must enter a value. (Em nhập giá trị cho điều kiện.)';
+        if (isNaN(doc(x.gt1)) || (hai && isNaN(doc(x.gt2)))) return x.kieu === 'date' ? 'The date you entered is not valid. (Nhập ngày dạng 20/11/2026.)' : x.kieu === 'time' ? 'The time you entered is not valid. (Nhập giờ dạng 07:30.)' : 'You must enter a numeric value. (Em nhập số.)';
+        if (hai && doc(x.gt2) < doc(x.gt1)) return 'The Maximum must be greater than or equal to the Minimum. (Giá trị lớn nhất phải lớn hơn hoặc bằng giá trị nhỏ nhất.)';
+        return '';
+      }
+      function dauVet(x) { if (!x) return ''; var y = sao(x); delete y.o; delete y.tr; return JSON.stringify(y); }
+      hop(goc, 'Data Validation', nd, [['Clear All', 'trai', function () { dat({ kieu: 'any', bao: { bat: true, kieu: 'stop' } }); hien(); return false; }],
+        ['OK', 'chinh', function () {
+          var k = q('.al').value, x = { tr: st.tr || 0, o: TH_vungChu(g), kieu: k, bo: q('.bo').checked, hienNhac: q('.hn').checked, itd: q('.itd').value, ind: q('.ind').value,
+            bao: { bat: q('.bat').checked, kieu: q('.kb').value, tieu_de: q('.td').value.trim(), loi: q('.lm').value.trim() } };
+          if (coSoSanh(k)) { x.phep = q('.ph').value; x.gt1 = q('.g1').value.trim(); if (haiGT(x.phep)) x.gt2 = q('.g2').value.trim(); }
+          if (k === 'list') { x.nguon = q('.ng').value.trim(); x.tha = q('.tha').checked; }
+          if (k === 'custom') x.ct = q('.ct').value.trim().replace(/^([^=])/, '=$1');
+          var sai = kiem(x); if (sai) return loi(sai);
+          var cungLoai = [];
+          if (q('.caccho').checked && cu.o) (st.xt || []).forEach(function (y) {
+            if ((y.tr || 0) === x.tr && y.o !== x.o && dauVet(y) === dauVet(cu) && TH_cacO(y.o).some(function (a) { return TH_xtCuaO(st, x.tr, a) === y; })) cungLoai.push(y.o);
+          });
+          luuHoan(); st.xt = st.xt || [];
+          [x.o].concat(cungLoai).forEach(function (o) { var y = sao(x); y.o = o; st.xt.push(y); });
+          ghiNK(kh, 'xac_thuc', x.o, k, x.phep || '', x.gt1 || x.nguon || x.ct || '', x.bao.kieu, x.bao.tieu_de);
+          daSua(); veLuoi();
+        }], ['Cancel', '', null, 1]]);
     }
     function menuDS(td) {
       var a = A(sel.b.r, sel.b.c), x = TH_xtCuaO(st, st.tr || 0, a), r = td.getBoundingClientRect();
@@ -2522,6 +2594,7 @@ var THK = (function () {
         if (k === 'Enter') { e.preventDefault(); diChuyen(e.shiftKey ? 'len' : 'xuong'); veLuoi(); veFx(); cuon(); return; }
         if (k === 'Tab') { e.preventDefault(); diChuyen(e.shiftKey ? 'trai' : 'phai'); veLuoi(); veFx(); cuon(); return; }
         if (k === 'Delete' || k === 'Backspace') { e.preventDefault(); xoaNoiDung(); return; }
+        if (k === 'ArrowDown' && e.altKey) { e.preventDefault(); var nutDS = lu.querySelector('.ds-nut'); if (nutDS) menuDS(nutDS.closest('td')); return; }
         if (k === 'F2') { e.preventDefault(); batDauSua(sel.b.r, sel.b.c, null); return; }
         if (k === 'Escape') { chep = null; veLuoi(); return; }
         if (k.length === 1 && !e.altKey) { e.preventDefault(); sel.a = { r: sel.b.r, c: sel.b.c }; sel.them = []; batDauSua(sel.b.r, sel.b.c, k); }
