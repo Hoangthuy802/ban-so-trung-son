@@ -539,6 +539,17 @@ body.th-mo #m-lam-bai .hoi{display:none}
 .thx-ribbon .xt-nhom .xt-chinh{padding:2px 9px}
 .thx-ribbon .xt-nhom .xt-mui{padding:1px 6px}
 .thx-luoi td.khoanh{outline:2px solid #e00000;outline-offset:-3px;border-radius:50%}
+/* chọn vùng bằng chuột cho Source / Minimum / Maximum / Formula (Collapse Dialog) */
+.thk-hop .xt-hop .o-nguon{display:flex;gap:3px}
+.thk-hop .xt-hop .cot .o-nguon input[type=text]{flex:1;width:auto;min-width:0}
+.thk-hop .xt-hop .o-nguon .chon-vung{padding:0 7px;border-radius:3px}
+.thk-mo.gon{background:transparent;align-items:flex-start;padding-top:4px}
+.thk-mo.gon .tdh button,.thk-mo.gon .nuth,.thk-mo.gon .the-con,.thk-mo.gon [data-p="set"]>*:not(.dang-chon){display:none!important}
+.thk-mo.gon .thk-hop .ndh{padding:6px 10px 8px}
+.thk-mo.gon .thk-hop .xt-hop [data-p]{min-height:0}
+.dang-chon-vung *{pointer-events:none}
+.dang-chon-vung .thx-luoi,.dang-chon-vung .thx-luoi *,.dang-chon-vung .thk-mo.gon .thk-hop,.dang-chon-vung .thk-mo.gon .thk-hop *{pointer-events:auto}
+.thx-luoi td.o.chon-nguon{outline:2px dashed #217346;outline-offset:-3px;background-color:rgba(33,115,70,.12)!important}
 
 </style>
 </head>
@@ -1915,7 +1926,7 @@ var THK = (function () {
    * ② BẢNG TÍNH
    * ===================================================================== */
   function Bang(host, kh, ctx) {
-    var st = kh.bang, sel = { a: { r: 1, c: 1 }, b: { r: 1, c: 1 }, them: [] }, sua = null, chep = null, the = 'home', hoan = [], keo = null, diemTro = null, khoanh = null;
+    var st = kh.bang, sel = { a: { r: 1, c: 1 }, b: { r: 1, c: 1 }, them: [] }, sua = null, chep = null, the = 'home', hoan = [], keo = null, diemTro = null, khoanh = null, chonNg = null;   // chonNg: hộp thoại đang thu gọn để chọn vùng bằng chuột
     var goc = ctx.goc, root = $e('div', 'thx'); host.appendChild(root);
     function T() { return st.trang[st.tr || 0]; }
     function A(r, c) { return TH_ten(r, c); }
@@ -2057,6 +2068,7 @@ var THK = (function () {
       for (c = 1; c <= maxC; c++) h.push('<th data-cot="' + c + '" class="' + (c >= g.c1 && c <= g.c2 ? 'chon' : '') + '">' + TH_tenCot(c) + '<span class="gian" data-gian="' + c + '"></span></th>');
       h.push('</tr>');
       var cg = chep && (chep.tr === (st.tr || 0)) ? chep.g : null;
+      var vn = chonNg ? TH_vung(chonNg.inp.value.replace(/^\s*=/, '')) : null;
       for (var r = 1; r <= maxR; r++) {
         if (an(r)) continue;
         h.push('<tr><td class="so-hang' + (r >= g.r1 && r <= g.r2 ? ' chon' : '') + '" data-hang="' + r + '"' + (l && r > l.r1 && r <= l.r2 && st.loc.dk && Object.keys(st.loc.dk).length ? ' style="color:#1a73e8"' : '') + '>' + r + '</td>');
@@ -2070,6 +2082,7 @@ var THK = (function () {
           if (r === sel.b.r && c === sel.b.c) cl += ' hoat';
           if (cg && r >= cg.r1 && r <= cg.r2 && c >= cg.c1 && c <= cg.c2) cl += ' chep';
           if (khoanh === (st.tr || 0) && saiXT(a)) cl += ' khoanh';
+          if (vn && r >= vn.r1 && r <= vn.r2 && c >= vn.c1 && c <= vn.c2) cl += ' chon-nguon';
           var them = '';
           if (l && r === l.r1 && c >= l.c1 && c <= l.c2) { var co = st.loc.dk && st.loc.dk[TH_tenCot(c)]; them += '<button class="loc-nut' + (co ? ' co' : '') + '" data-loc="' + c + '" title="Lọc / sắp xếp cột ' + TH_tenCot(c) + '">' + (co ? '⧩' : '▾') + '</button>'; }
           if (r === g.r2 && c === g.c2 && !sua) them += '<span class="keo" data-keo="1" title="Kéo để sao chép (Fill)"></span>';
@@ -2197,8 +2210,9 @@ var THK = (function () {
       }
       return { between: n >= g1 && n <= g2, notBetween: n < g1 || n > g2, equal: n === g1, notEqual: n !== g1, greater: n > g1, less: n < g1, greaterEq: n >= g1, lessEq: n <= g1 }[x.phep || 'between'];
     }
-    function ngayCua(t) { var m = /^\s*(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})\s*$/.exec(String(t)); if (!m) return NaN; var d = new Date(Date.UTC(+m[3], m[2] - 1, +m[1])); return d.getUTCDate() === +m[1] && d.getUTCMonth() === m[2] - 1 ? d.getTime() / 864e5 : NaN; }
-    function gioCua(t) { var m = /^\s*(\d{1,2}):(\d{2})(:(\d{2}))?\s*$/.exec(String(t)); return m && +m[1] < 24 && +m[2] < 60 ? (+m[1] * 3600 + +m[2] * 60 + +(m[4] || 0)) / 86400 : NaN; }
+    function thamChieu(t) { if (!/^\s*=/.test(String(t))) return t; var v = TH_tinhCT(T(), String(t).trim(), {}); return typeof v === 'string' ? v : ''; }   // Start date/time lấy từ ô (=$B$1)
+    function ngayCua(t) { t = thamChieu(t); var m = /^\s*(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})\s*$/.exec(String(t)); if (!m) return NaN; var d = new Date(Date.UTC(+m[3], m[2] - 1, +m[1])); return d.getUTCDate() === +m[1] && d.getUTCMonth() === m[2] - 1 ? d.getTime() / 864e5 : NaN; }
+    function gioCua(t) { t = thamChieu(t); var m = /^\s*(\d{1,2}):(\d{2})(:(\d{2}))?\s*$/.exec(String(t)); return m && +m[1] < 24 && +m[2] < 60 ? (+m[1] * 3600 + +m[2] * 60 + +(m[4] || 0)) / 86400 : NaN; }
     function dungCT(x, v, a) {   // Custom: công thức viết theo ô đầu vùng, các ô sau dịch địa chỉ tương đối như Excel
       var g = TH_vung(x.o), o = TH_dc(a); if (!g || !o) return true;
       var f = TH_dichCT(chuanCT(x.ct), o.r - g.r1, o.c - g.c1), co = Object.prototype.hasOwnProperty.call(T().o, a), cu = T().o[a];
@@ -2407,14 +2421,15 @@ var THK = (function () {
       var BIEU = { stop: '⛔', warning: '⚠️', information: 'ℹ️' };
       function chon(cls, ds) { return '<select class="' + cls + '">' + ds.map(function (m) { return '<option value="' + m[0] + '">' + m[1] + '</option>'; }).join('') + '</select>'; }
       function tich(cls, chu, them) { return '<label class="tich ' + (them || '') + '"><input type="checkbox" class="' + cls + '"> ' + chu + '</label>'; }
+      function oNguon(cls) { return '<span class="o-nguon"><input type="text" class="' + cls + '"><button type="button" class="chon-vung" title="Thu gọn hộp thoại để chọn vùng trên bảng tính (Collapse Dialog)">⬆</button></span>'; }
       var nd = $e('div', 'xt-hop');
       nd.innerHTML = '<div class="the-con"><button data-t="set">Settings</button><button data-t="in">Input Message</button><button data-t="err">Error Alert</button></div>' +
         '<div data-p="set"><div class="muc">Validation criteria</div>' +
         '<div class="hai"><div class="cot"><span>Allow:</span>' + chon('al', [['any', 'Any value'], ['whole', 'Whole number'], ['decimal', 'Decimal'], ['list', 'List'], ['date', 'Date'], ['time', 'Time'], ['textLength', 'Text length'], ['custom', 'Custom']]) + '</div>' +
         '<div class="cot phai">' + tich('bo', 'Ignore blank', 'kieu') + tich('tha', 'In-cell dropdown', 'nd2') + '</div></div>' +
         '<div class="cot"><span>Data:</span>' + chon('ph', [['between', 'between'], ['notBetween', 'not between'], ['equal', 'equal to'], ['notEqual', 'not equal to'], ['greater', 'greater than'], ['less', 'less than'], ['greaterEq', 'greater than or equal to'], ['lessEq', 'less than or equal to']]) + '</div>' +
-        '<div class="cot g1d"><span class="g1n"></span><input type="text" class="g1"></div><div class="cot g2d"><span class="g2n"></span><input type="text" class="g2"></div>' +
-        '<div class="cot nd2"><span>Source:</span><input type="text" class="ng"></div><div class="cot ctd"><span>Formula:</span><input type="text" class="ct"></div>' +
+        '<div class="cot g1d"><span class="g1n"></span>' + oNguon('g1') + '</div><div class="cot g2d"><span class="g2n"></span>' + oNguon('g2') + '</div>' +
+        '<div class="cot nd2"><span>Source:</span>' + oNguon('ng') + '</div><div class="cot ctd"><span>Formula:</span>' + oNguon('ct') + '</div>' +
         tich('caccho', 'Apply these changes to all other cells with the same settings') + '</div>' +
         '<div data-p="in">' + tich('hn', 'Show input message when cell is selected') + '<div class="muc">When cell is selected, show this input message:</div>' +
         '<div class="cot"><span>Title:</span><input type="text" class="itd"></div><div class="cot"><span>Input message:</span><textarea class="ind" rows="4"></textarea></div></div>' +
@@ -2442,6 +2457,29 @@ var THK = (function () {
         nd.querySelectorAll('[data-p]').forEach(function (x) { x.style.display = x.dataset.p === the2 ? '' : 'none'; });
         nd.querySelectorAll('.the-con button').forEach(function (x) { x.classList.toggle('on', x.dataset.t === the2); });
       }
+      /* chọn vùng bằng chuột như Excel: bấm vào ô nhập → thu gọn, thả chuột là mở lại; bấm nút ⬆ → thu gọn tới khi bấm ⬇ hoặc Enter */
+      function thuGon(inp, tuNut) {
+        if (chonNg) return;
+        chonNg = { inp: inp, tuNut: tuNut, cu: inp.value, chen: null, xong: moRong };
+        nd.closest('.thk-mo').classList.add('gon'); inp.closest('.cot').classList.add('dang-chon'); goc.classList.add('dang-chon-vung');
+        var bt = inp.nextSibling; bt.textContent = '⬇'; bt.title = 'Mở lại hộp thoại (Expand Dialog) — Enter';
+        veLuoi(); inp.focus();
+      }
+      function moRong(huy) {
+        var p = chonNg; if (!p) return; chonNg = null;
+        if (huy) p.inp.value = p.cu;
+        nd.closest('.thk-mo').classList.remove('gon'); p.inp.closest('.cot').classList.remove('dang-chon'); goc.classList.remove('dang-chon-vung');
+        var bt = p.inp.nextSibling; bt.textContent = '⬆'; bt.title = 'Thu gọn hộp thoại để chọn vùng trên bảng tính (Collapse Dialog)';
+        veLuoi(); p.inp.focus();
+      }
+      nd.querySelectorAll('.o-nguon').forEach(function (o) {
+        var inp = o.firstChild, bt = o.lastChild;
+        inp.onclick = function () { thuGon(inp, false); };
+        inp.oninput = function () { if (chonNg) { chonNg.chen = null; veLuoi(); } };
+        inp.addEventListener('keydown', function (e) { if (e.key === 'F4') { e.preventDefault(); F4(inp); } });
+        bt.onclick = function () { if (chonNg && chonNg.inp === inp) moRong(); else thuGon(inp, true); };
+      });
+      nd.addEventListener('keydown', function (e) { if (chonNg && (e.key === 'Enter' || e.key === 'Escape')) { e.preventDefault(); e.stopPropagation(); moRong(e.key === 'Escape'); } });
       dat(cu);
       q('.al').onchange = hien; q('.ph').onchange = hien; q('.kb').onchange = hien;
       nd.querySelectorAll('.the-con button').forEach(function (x) { x.onclick = function () { the2 = x.dataset.t; hien(); }; });
@@ -2486,6 +2524,22 @@ var THK = (function () {
     /* ----- chuột, bàn phím ----- */
     function oTu(e) { var td = e.target.closest && e.target.closest('td.o'); return td ? { r: Number(td.dataset.r), c: Number(td.dataset.c), td: td } : null; }
     function choTro() { return sua && /^\s*=/.test(sua.input.value) && /[=+\-*\/(,;:^<>&]\s*$/.test(sua.input.value.slice(0, sua.input.selectionStart == null ? sua.input.value.length : sua.input.selectionStart)); }
+    function datNguon(a, b) {   // ghi địa chỉ tuyệt đối của vùng đang kéo vào ô nhập của hộp thoại
+      var p = chonNg; if (!p) return;
+      function td(r, c) { return '$' + TH_tenCot(c) + '$' + r; }
+      var r1 = Math.min(a.r, b.r), c1 = Math.min(a.c, b.c), r2 = Math.max(a.r, b.r), c2 = Math.max(a.c, b.c);
+      var t = td(r1, c1) + (r1 === r2 && c1 === c2 ? '' : ':' + td(r2, c2));
+      var moi = p.chen.dau + t + p.chen.cuoi; if (p.inp.value === moi) return;
+      p.inp.value = moi; var q = p.chen.dau.length + t.length; p.inp.setSelectionRange(q, q); p.chen.q = q; veLuoi();
+    }
+    function batDauChon(o) {
+      var p = chonNg, v = p.inp.value, s = p.inp.selectionStart, e = p.inp.selectionEnd;
+      if (!(p.chen && s === p.chen.q && e === s)) {   // đang gõ công thức (=COUNTIF( …) thì chèn tại con trỏ, còn lại thay cả ô
+        if (/^\s*=/.test(v) && /[=+\-*\/(,;:^<>&]\s*$/.test(v.slice(0, s))) p.chen = { dau: v.slice(0, s), cuoi: v.slice(e) };
+        else p.chen = { dau: '=', cuoi: '' };
+      }
+      keo = { nguon: o }; datNguon(o, o);
+    }
     function ganSuKien(lu, fx) {
       var tenO = fx.querySelector('.ten-o'), ct = fx.querySelector('.thanh-ct');
       tenO.onkeydown = function (e) {
@@ -2503,6 +2557,7 @@ var THK = (function () {
         else if (e.key === 'F4') { e.preventDefault(); F4(ct); }
       };
       lu.addEventListener('mousedown', function (e) {
+        if (chonNg) { e.preventDefault(); var on = oTu(e); if (on && e.button === 0 && !e.target.dataset.ds) batDauChon(on); return; }
         if (e.button === 2) return;
         if (e.target.dataset && e.target.dataset.loc) { e.preventDefault(); menuLoc(Number(e.target.dataset.loc), e); return; }
         if (e.target.dataset && e.target.dataset.ds) { e.preventDefault(); menuDS(e.target.closest('td')); return; }
@@ -2538,6 +2593,7 @@ var THK = (function () {
         if (!keo) return;
         if (keo.gian) { var w = Math.max(20, keo.w0 + e.clientX - keo.x0); T().rong = T().rong || {}; T().rong[TH_tenCot(keo.gian)] = Math.round((w - 8) / 7 * 10) / 10; veLuoi(); return; }
         var o = oTu(e); if (!o) return;
+        if (keo.nguon) { datNguon(keo.nguon, o); return; }
         if (keo.tro && diemTro) {
           var inp = sua.input, g = { r1: Math.min(diemTro.goc.r, o.r), c1: Math.min(diemTro.goc.c, o.c), r2: Math.max(diemTro.goc.r, o.r), c2: Math.max(diemTro.goc.c, o.c) }, t = TH_vungChu(g);
           inp.value = inp.value.slice(0, diemTro.p) + t + inp.value.slice(diemTro.p + diemTro.dai); diemTro.dai = t.length;
@@ -2555,14 +2611,15 @@ var THK = (function () {
         if (!keo) return;
         var k = keo; keo = null;
         if (k.gian) { daSua(); return; }
+        if (k.nguon) { if (chonNg && !chonNg.tuNut) chonNg.xong(); return; }
         if (k.tro) { diemTro = null; return; }
         if (k.dien && k.dich && TH_vungChu(k.dich) !== TH_vungChu(k.dien)) dien(k.dien, k.dich);
         else if (k.dien) { sel.a = { r: k.dien.r1, c: k.dien.c1 }; sel.b = { r: k.dien.r2, c: k.dien.c2 }; veLuoi(); }
       }
       document.addEventListener('mousemove', diChuot); document.addEventListener('mouseup', nhaChuot);
-      lu.addEventListener('dblclick', function (e) { var o = oTu(e); if (o && !sua) { sel = { a: { r: o.r, c: o.c }, b: { r: o.r, c: o.c }, them: [] }; batDauSua(o.r, o.c, null); } });
+      lu.addEventListener('dblclick', function (e) { if (chonNg) return; var o = oTu(e); if (o && !sua) { sel = { a: { r: o.r, c: o.c }, b: { r: o.r, c: o.c }, them: [] }; batDauSua(o.r, o.c, null); } });
       lu.addEventListener('contextmenu', function (e) {
-        e.preventDefault(); var o = oTu(e); if (!o) return;
+        e.preventDefault(); var o = oTu(e); if (!o || chonNg) return;
         if (!trongChon(o.r, o.c)) { if (sua && !chotSua('giu')) return; sel = { a: { r: o.r, c: o.c }, b: { r: o.r, c: o.c }, them: [] }; veLuoi(); veFx(); }
         menu(goc, e.clientX, e.clientY, [['✂️ Cắt (Cut)', function () { saoChep(true); }], ['📋 Sao chép (Copy)', function () { saoChep(false); }], ['📌 Dán (Paste)', dan, !!chep], '-',
           ['🧹 Xoá nội dung (Clear Contents)', xoaNoiDung], ['⇅ Sắp xếp… (Sort)', hopSapXep]]);
