@@ -512,6 +512,7 @@ body.th-mo #m-lam-bai .hoi{display:none}
 .thw-anh figure{margin:0;cursor:context-menu}
 .thw-anh img{width:100%;height:120px;object-fit:cover;border-radius:8px;display:block}
 .thw-anh figcaption{font-size:12px;color:#4b5563;margin-top:3px}
+.thw-bai{max-width:720px;line-height:1.55;margin-bottom:12px}
 .thw-wiki h1{font-family:Georgia,serif;font-weight:400;border-bottom:1px solid #a2a9b1;margin:0 0 8px}
 .thw-thu{display:grid;grid-template-columns:190px 1fr;gap:14px;min-height:100%}
 .thw-thu .ben{display:grid;gap:4px;align-content:start}
@@ -2823,11 +2824,13 @@ var THK = (function () {
       ['Tuổi thơ dữ dội', 'Phùng Quán', 'Tuổi_thơ_dữ_dội'], ['Tôi thấy hoa vàng trên cỏ xanh', 'Nguyễn Nhật Ánh', 'Tôi_thấy_hoa_vàng_trên_cỏ_xanh'],
       ['Hoàng tử bé', 'Antoine de Saint-Exupéry', 'Hoàng_tử_bé'], ['Totto-chan bên cửa sổ', 'Kuroyanagi Tetsuko', 'Totto-chan_bên_cửa_sổ'],
       ['Những tấm lòng cao cả', 'Edmondo De Amicis', 'Những_tấm_lòng_cao_cả'], ['Không gia đình', 'Hector Malot', 'Không_gia_đình']];
+    var NGUOI_TINH_TOAN = [['Blaise Pascal', 'Blaise_Pascal'], ['Gottfried Wilhelm Leibniz', 'Gottfried_Wilhelm_Leibniz'], ['Charles Babbage', 'Charles_Babbage'], ['Ada Lovelace', 'Ada_Lovelace'], ['John von Neumann', 'John_von_Neumann']];
     function lienKet() {
       if (ctx.chiXem) return;
       var x = nut(chon); if (!x) return;
       var veSach = (sd.goc.ten + ' ' + x.ten).normalize('NFC').toLowerCase().indexOf('sách') >= 0;
       var goiY = veSach ? '<div>📚 <b>Sách hay nên đọc</b> — bấm một cuốn để lấy liên kết:</div><div class="thk-ds sach">' + SACH_HAY.map(function (s) { return '<div data-u="https://vi.wikipedia.org/wiki/' + s[2] + '">📖 ' + H(s[0]) + ' — ' + H(s[1]) + '</div>'; }).join('') + '</div>' : '';
+      if ((sd.goc.ten + ' ' + x.ten).normalize('NFC').toLowerCase().indexOf('tính toán') >= 0) goiY += '<div>🧮 <b>Người gắn với lịch sử máy tính</b> — bấm một tên để lấy liên kết:</div><div class="thk-ds sach">' + NGUOI_TINH_TOAN.map(function (s) { return '<div data-u="https://vi.wikipedia.org/wiki/' + s[1] + '">👤 ' + H(s[0]) + '</div>'; }).join('') + '</div>';
       var h = hop(goc, 'Hyperlink', '<div>Chủ đề: <b>' + H(x.ten) + '</b></div><div class="dong"><span>Địa chỉ (Address):</span><input type="text" class="u" placeholder="https://…" value="' + H(x.lk || '') + '"></div>' + goiY,
         [['OK', 'chinh', function (nd) { var u = nd.querySelector('.u').value.trim(); if (!u) { bao(goc, 'Em nhập địa chỉ liên kết.'); return false; } luuHoan(); x.lk = u; ghiNK(kh, 'lien_ket', x.ten, u.slice(0, 120)); daSua(); ve(); }],
           ['Huỷ (Cancel)', '', null, 1], ['Gỡ liên kết (Remove Link)', '', function () { if (!x.lk) return; luuHoan(); x.lk = ''; ghiNK(kh, 'go_lien_ket', x.ten); daSua(); ve(); }]]);
@@ -2848,7 +2851,58 @@ var THK = (function () {
    * ① TRÌNH DUYỆT + HỘP THƯ (Tin 6) — trang giả lập, KHÔNG ra Internet thật
    * ===================================================================== */
   var TU_DIEN = { market: 'chợ; thị trường', school: 'trường học', computer: 'máy tính', festival: 'lễ hội', mountain: 'núi', book: 'quyển sách', teacher: 'giáo viên', friend: 'bạn bè', family: 'gia đình', village: 'làng, bản', river: 'sông', lantern: 'đèn lồng', information: 'thông tin', internet: 'mạng Internet', email: 'thư điện tử' };
-  function chuDe(q) { var n = TH_boDau(q).replace(/"/g, ''); return /thanh tuyen|le hoi/.test(n) ? 'lehoi' : /cho phien|vung cao/.test(n) ? 'chophien' : /tuyen quang/.test(n) ? 'tq' : 'chung'; }
+  /* nội dung các trang mô phỏng (tự viết, thông tin phổ thông; tranh tự vẽ — khung không ra Internet) */
+  var BAI = {
+    'le-hoi-thanh-tuyen': { t: 'Lễ hội Thành Tuyên – mùa đèn rực rỡ', a: 'lehoi', p: [
+      'Lễ hội Thành Tuyên được tổ chức hằng năm ở Tuyên Quang vào dịp Tết Trung thu.',
+      'Điểm nổi bật nhất là các mô hình đèn Trung thu cỡ lớn do người dân ở các tổ dân phố, thôn, xóm cùng nhau làm. Mỗi mô hình thường kể một câu chuyện cổ tích, lịch sử hoặc về quê hương.',
+      'Buổi tối, các mô hình đèn được rước trên đường phố trong tiếng trống, tiếng nhạc; thiếu nhi và du khách đi xem rất đông.',
+      'Lễ hội giúp trẻ em có một mùa trăng vui và giới thiệu vẻ đẹp của quê hương tới bạn bè gần xa.'] },
+    'anh-le-hoi-thanh-tuyen': { t: 'Hình ảnh lễ hội Thành Tuyên', a: 'lehoi', n: 4, p: [
+      'Một số tranh minh hoạ đêm rước đèn. Muốn lưu ảnh nào, em bấm chuột phải vào ảnh đó.'] },
+    'lich-ruoc-den': { t: 'Rước đèn trong lễ hội Thành Tuyên', a: 'lehoi', p: [
+      'Các đêm rước đèn thường diễn ra trước và trong dịp Rằm tháng Tám (âm lịch). Lịch cụ thể mỗi năm do địa phương công bố.',
+      'Khi đi xem, em nên đi cùng người lớn, đứng đúng khu vực, không chen lấn và giữ gìn vệ sinh chung.'] },
+    'cho-phien-vung-cao': { t: 'Chợ phiên vùng cao – nét đẹp văn hoá', a: 'chophien', p: [
+      'Chợ phiên là chợ họp vào những ngày nhất định, nhiều nơi mỗi tuần một lần. Người dân các bản đi bộ, đi ngựa hoặc đi xe máy đến chợ từ sáng sớm.',
+      'Ở chợ, bà con mua bán, trao đổi nông sản, rau quả, gà, lợn, vải thổ cẩm, đồ đan lát và dụng cụ làm nương.',
+      'Chợ còn là nơi gặp gỡ, trò chuyện; nhiều người mặc trang phục đẹp của dân tộc mình và cùng thưởng thức món ăn như thắng cố, mèn mén.',
+      'Vì vậy chợ phiên vừa là nơi buôn bán vừa giữ gìn bản sắc văn hoá vùng cao.'] },
+    'phien-cho-mau-sac': { t: 'Những phiên chợ vùng cao nhiều màu sắc', a: 'chophien', p: [
+      'Sắc màu của chợ đến từ trang phục thổ cẩm, khăn đội đầu, vòng bạc và các gian hàng rau, ngô, hoa quả.',
+      'Người đi chợ có thể là người Mông, Dao, Tày, Nùng… mỗi dân tộc có nét trang phục riêng.'] },
+    'anh-cho-phien': { t: 'Ảnh đẹp chợ phiên vùng cao', a: 'chophien', n: 4, p: [
+      'Một số tranh minh hoạ cảnh chợ phiên. Muốn lưu ảnh nào, em bấm chuột phải vào ảnh đó.'] },
+    'ruong-bac-thang': { t: 'Ruộng bậc thang Hoàng Su Phì', a: 'ruong', p: [
+      'Hoàng Su Phì là vùng núi phía tây, trước đây thuộc tỉnh Hà Giang, nay thuộc tỉnh Tuyên Quang.',
+      'Người dân nhiều đời san sườn núi thành các thửa ruộng nhỏ nối tiếp nhau như bậc thang để giữ nước, trồng lúa.',
+      'Ruộng đẹp nhất vào mùa nước đổ (khoảng tháng 5, tháng 6) và mùa lúa chín (khoảng tháng 9, tháng 10).',
+      'Ruộng bậc thang Hoàng Su Phì đã được xếp hạng di tích quốc gia (danh lam thắng cảnh).'] },
+    'mua-lua-chin': { t: 'Mùa lúa chín trên ruộng bậc thang', a: 'ruong', p: [
+      'Vào mùa lúa chín, các thửa ruộng chuyển sang màu vàng, uốn lượn theo sườn núi.',
+      'Đây cũng là lúc bà con gặt lúa và nhiều du khách đến ngắm cảnh.'] },
+    'anh-ruong-bac-thang': { t: 'Ảnh ruộng bậc thang', a: 'ruong', n: 4, p: [
+      'Một số tranh minh hoạ ruộng bậc thang. Muốn lưu ảnh nào, em bấm chuột phải vào ảnh đó.'] },
+    'du-lich-tuyen-quang': { t: 'Du lịch Tuyên Quang', a: 'tq', p: [
+      'Khu di tích Tân Trào: nơi có lán Nà Nưa, cây đa Tân Trào, gắn với những ngày trước Cách mạng tháng Tám năm 1945.',
+      'Hồ thuỷ điện ở Na Hang – Lâm Bình: mặt nước rộng giữa núi rừng.',
+      'Phía bắc có Cao nguyên đá Đồng Văn, cột cờ Lũng Cú; phía tây có ruộng bậc thang Hoàng Su Phì.'] }
+  };
+  var WIKI = {
+    'tuyen quang': ['Tuyên Quang', 'tq', ['<b>Tuyên Quang</b> là một tỉnh thuộc vùng Trung du và miền núi phía Bắc Việt Nam.', 'Từ tháng 7 năm 2025, tỉnh Tuyên Quang mới được hợp nhất từ hai tỉnh Tuyên Quang và Hà Giang.', 'Tỉnh nổi tiếng với <b>Lễ hội Thành Tuyên</b> (rước đèn Trung thu), khu di tích Tân Trào và Cao nguyên đá Đồng Văn.']],
+    'le hoi thanh tuyen': ['Lễ hội Thành Tuyên', 'lehoi', ['<b>Lễ hội Thành Tuyên</b> là lễ hội đón Tết Trung thu tổ chức hằng năm ở Tuyên Quang.', 'Lễ hội nổi bật với các mô hình đèn Trung thu cỡ lớn do người dân tự làm và rước trên đường phố.']],
+    'cho phien': ['Chợ phiên', 'chophien', ['<b>Chợ phiên</b> là chợ họp theo những ngày nhất định.', 'Chợ phiên vùng cao là nơi mua bán, trao đổi hàng hoá và giao lưu văn hoá của đồng bào các dân tộc.']],
+    'ruong bac thang': ['Ruộng bậc thang', 'ruong', ['<b>Ruộng bậc thang</b> là ruộng được san thành nhiều bậc trên sườn đồi, núi để giữ nước và chống xói mòn đất.', 'Ở Việt Nam, ruộng bậc thang nổi tiếng có ở Hoàng Su Phì, Mù Cang Chải, Sa Pa.']],
+    'hoang su phi': ['Hoàng Su Phì', 'ruong', ['<b>Hoàng Su Phì</b> là vùng núi trước đây thuộc tỉnh Hà Giang, nay thuộc tỉnh Tuyên Quang.', 'Nơi đây nổi tiếng với <b>ruộng bậc thang</b>.']]
+  };
+  var CHU_ANH = {
+    lehoi: ['Đèn lồng đêm hội', 'Mô hình đèn ông sao', 'Đoàn rước đèn Trung thu', 'Phố đêm lễ hội', 'Đèn lồng đỏ', 'Thiếu nhi xem rước đèn', 'Ông sao rực sáng', 'Đêm trăng Thành Tuyên'],
+    chophien: ['Gian hàng ở chợ phiên', 'Bà con đi chợ', 'Chợ dưới chân núi', 'Sắc màu chợ phiên', 'Trang phục đi chợ', 'Hàng nông sản', 'Phiên chợ buổi sáng', 'Góc chợ vùng cao'],
+    ruong: ['Ruộng bậc thang mùa lúa chín', 'Ruộng bậc thang mùa nước đổ', 'Ruộng bậc thang lúa xanh', 'Thửa ruộng uốn lượn', 'Ruộng dưới nắng sớm', 'Ruộng và núi', 'Mùa vàng Hoàng Su Phì', 'Bậc thang giữa lưng trời'],
+    tq: ['Cột cờ trên đỉnh núi', 'Núi rừng Tuyên Quang', 'Hồ nước giữa núi', 'Phong cảnh Tuyên Quang', 'Cột cờ Lũng Cú', 'Sông núi quê em', 'Mây trên đỉnh núi', 'Buổi sáng vùng cao']
+  };
+  function chuThichAnh(cd, qq, i) { var d = CHU_ANH[cd]; return d ? d[i % d.length] : qq.replace(/"/g, '') + ' – ảnh ' + (i + 1); }
+  function chuDe(q) { var n = TH_boDau(q).replace(/"/g, ''); return /ruong bac thang|hoang su phi/.test(n) ? 'ruong' : /thanh tuyen|le hoi/.test(n) ? 'lehoi' : /cho phien|vung cao/.test(n) ? 'chophien' : /tuyen quang/.test(n) ? 'tq' : 'chung'; }
   function anhSVG(loai, k) {
     var r = TL_ngauNhien(TL_bam(loai + k)), s = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 160">'];
     function c(a) { return a[Math.floor(r() * a.length)]; }
@@ -2863,6 +2917,14 @@ var THK = (function () {
       s.push('<rect width="240" height="160" fill="#bde0fe"/><polygon points="0,90 60,30 120,90" fill="#6a994e"/><polygon points="80,90 150,20 230,90" fill="#386641"/><rect y="88" width="240" height="72" fill="#dda15e"/>');
       for (var j = 0; j < 4; j++) { var x2 = 10 + j * 58; s.push('<rect x="' + x2 + '" y="96" width="48" height="26" fill="' + c(['#e63946', '#f4a261', '#2a9d8f', '#e76f51', '#9b5de5']) + '"/><polygon points="' + (x2 - 4) + ',96 ' + (x2 + 24) + ',80 ' + (x2 + 52) + ',96" fill="#7f5539"/>'); }
       for (j = 0; j < 6; j++) { var x3 = 18 + j * 38 + r() * 8; s.push('<circle cx="' + x3 + '" cy="132" r="6" fill="#f1c27d"/><polygon points="' + (x3 - 10) + ',130 ' + x3 + ',120 ' + (x3 + 10) + ',130" fill="#e9c46a"/><rect x="' + (x3 - 6) + '" y="138" width="12" height="18" fill="' + c(['#3a0ca3', '#d00000', '#2b9348', '#ff006e']) + '"/>'); }
+    } else if (loai === 'ruong') {
+      var lua = c([['#e9c46a', '#f4d35e', '#d4a017', '#ffdd57'], ['#80b918', '#aacc00', '#55a630', '#bfd200'], ['#90e0ef', '#ade8f4', '#76c8d8', '#caf0f8']]);
+      s.push('<rect width="240" height="160" fill="#cfe8ff"/><circle cx="' + (30 + r() * 180).toFixed(0) + '" cy="26" r="13" fill="#ffd166"/><polygon points="0,70 55,28 110,70" fill="#74a57f"/><polygon points="80,70 170,18 240,70" fill="#4f7d5c"/>');
+      for (var t = 0; t < 8; t++) { var y = 56 + t * 13, d = (r() * 26 - 13).toFixed(0), e = (r() * 22 - 11).toFixed(0); s.push('<path d="M0,' + y + ' C60,' + (y + +d) + ' 160,' + (y - +d) + ' 240,' + (y + +e) + ' L240,160 L0,160 Z" fill="' + lua[t % lua.length] + '" stroke="#5c4a1e" stroke-width="2"/>'); }
+      var x4 = 40 + r() * 150; s.push('<polygon points="' + (x4 - 14) + ',62 ' + x4 + ',50 ' + (x4 + 14) + ',62" fill="#7f5539"/><rect x="' + (x4 - 10) + '" y="62" width="20" height="10" fill="#e6ccb2"/>');
+    } else if (loai === 'tq') {
+      s.push('<rect width="240" height="160" fill="' + c(['#a8dadc', '#caf0f8', '#ffe5b4']) + '"/><circle cx="' + (30 + r() * 180).toFixed(0) + '" cy="30" r="15" fill="#ffb703"/><polygon points="0,126 55,66 120,126" fill="#52b788"/><polygon points="70,126 150,48 232,126" fill="#2d6a4f"/><rect y="124" width="240" height="36" fill="#48a9c5"/>');
+      var x5 = 138 + r() * 24; s.push('<rect x="' + (x5 - 8) + '" y="40" width="16" height="12" fill="#adb5bd"/><line x1="' + x5 + '" y1="40" x2="' + x5 + '" y2="10" stroke="#555" stroke-width="2"/><rect x="' + x5 + '" y="10" width="26" height="17" fill="#da251d"/><polygon points="' + (x5 + 13) + ',13 ' + (x5 + 14.5) + ',17 ' + (x5 + 18.5) + ',17 ' + (x5 + 15.5) + ',19.5 ' + (x5 + 16.5) + ',23.5 ' + (x5 + 13) + ',21 ' + (x5 + 9.5) + ',23.5 ' + (x5 + 10.5) + ',19.5 ' + (x5 + 7.5) + ',17 ' + (x5 + 11.5) + ',17" fill="#ffd60a"/>');
     } else {
       s.push('<rect width="240" height="160" fill="' + c(['#a8dadc', '#caf0f8', '#ffe5b4']) + '"/><circle cx="190" cy="36" r="18" fill="#ffb703"/><polygon points="0,120 70,50 140,120" fill="#52b788"/><polygon points="90,120 170,40 240,120" fill="#2d6a4f"/><rect y="118" width="240" height="42" fill="#90be6d"/>');
     }
@@ -2913,7 +2975,7 @@ var THK = (function () {
     function trangTim(tr) { tr.innerHTML = '<div class="thw-logo"><span>T</span><span>ì</span><span>m</span><span>&nbsp;kiếm</span></div>' + oTim('') + '<p style="text-align:center;color:#6b7280;margin-top:18px">Trang tìm kiếm của khung thực hành</p>'; ganTim(tr, ''); }
     function soKQ(qq) {
       var n = TH_boDau(qq), ngoac = /^".*"$/.test(n.trim()), cd = chuDe(qq);
-      if (cd === 'lehoi' || cd === 'chophien') return ngoac ? '18 400' : '1 250 000';
+      if (cd === 'lehoi' || cd === 'chophien' || cd === 'ruong') return ngoac ? '18 400' : '1 250 000';
       var h = TL_bam(n) % 900 + 100; return ngoac ? nhomNghin(h * 37).replace(/\./g, ' ') : nhomNghin(h * 4310).replace(/\./g, ' ');
     }
     function dsKQ(qq) {
@@ -2922,6 +2984,7 @@ var THK = (function () {
       if (cd === 'lehoi') return [{ t: 'Lễ hội Thành Tuyên – mùa đèn rực rỡ', u: 'baiviet.tinlab/le-hoi-thanh-tuyen', m: 'Giới thiệu lễ hội Thành Tuyên với các mô hình đèn Trung thu khổng lồ…' }, wiki, { t: 'Hình ảnh lễ hội Thành Tuyên', u: 'baiviet.tinlab/anh-le-hoi-thanh-tuyen', m: 'Bộ ảnh các mô hình đèn và đoàn rước trong lễ hội…' }, { t: 'Lịch trình rước đèn lễ hội Thành Tuyên', u: 'baiviet.tinlab/lich-ruoc-den', m: 'Thông tin về các hoạt động diễu hành rước đèn…' }];
       if (cd === 'chophien') return [{ t: 'Chợ phiên vùng cao – nét đẹp văn hoá', u: 'baiviet.tinlab/cho-phien-vung-cao', m: 'Chợ phiên là nơi trao đổi hàng hoá và gặp gỡ của đồng bào vùng cao…' }, { t: 'Những phiên chợ vùng cao nhiều màu sắc', u: 'baiviet.tinlab/phien-cho-mau-sac', m: 'Giới thiệu trang phục, sản vật trong các phiên chợ…' }, { t: 'Ảnh đẹp chợ phiên vùng cao', u: 'baiviet.tinlab/anh-cho-phien', m: 'Bộ ảnh các phiên chợ vùng cao…' }, wiki];
       if (cd === 'tq') return [wiki, { t: 'Du lịch Tuyên Quang', u: 'baiviet.tinlab/du-lich-tuyen-quang', m: 'Giới thiệu các điểm tham quan của Tuyên Quang…' }];
+      if (cd === 'ruong') return [{ t: 'Ruộng bậc thang Hoàng Su Phì', u: 'baiviet.tinlab/ruong-bac-thang', m: 'Những thửa ruộng nối tiếp nhau trên sườn núi Hoàng Su Phì…' }, { t: 'Ruộng bậc thang – Wikipedia tiếng Việt', u: 'vi.wikipedia.org/wiki/Ruộng_bậc_thang', m: 'Ruộng bậc thang là ruộng được san thành nhiều bậc trên sườn đồi, núi…' }, { t: 'Mùa lúa chín trên ruộng bậc thang', u: 'baiviet.tinlab/mua-lua-chin', m: 'Khoảng tháng 9, tháng 10, các thửa ruộng chuyển màu vàng…' }, { t: 'Ảnh ruộng bậc thang', u: 'baiviet.tinlab/anh-ruong-bac-thang', m: 'Bộ tranh ruộng bậc thang…' }];
       return [{ t: t + ' – bài viết giới thiệu', u: 'baiviet.tinlab/' + encodeURIComponent(TH_boDau(t).replace(/\s+/g, '-')), m: 'Kết quả tìm kiếm cho «' + t + '» trong khung thực hành…' }, { t: 'Tìm hiểu về ' + t, u: 'baiviet.tinlab/tim-hieu-' + encodeURIComponent(TH_boDau(t).replace(/\s+/g, '-')), m: 'Tổng hợp thông tin về ' + t + '…' }];
     }
     function trangKQ(tr, qq, tbm) {
@@ -2934,13 +2997,7 @@ var THK = (function () {
       var ds = tr.querySelector('.ds');
       if (tbm === 'isch') {
         var anh = $e('div', 'thw-anh');
-        for (var i = 0; i < 8; i++) (function (i) {
-          var f = $e('figure'), src = anhSVG(cd === 'tq' ? 'chung' : cd, qq + i);
-          f.innerHTML = '<img alt="Ảnh ' + (i + 1) + '" src="' + src + '" draggable="false"><figcaption>' + H(qq.replace(/"/g, '')) + ' – ảnh ' + (i + 1) + '</figcaption>';
-          f.oncontextmenu = function (e) { e.preventDefault(); menu(goc, e.clientX, e.clientY, [['💾 Lưu ảnh thành… (Save image as)', function () { luuAnh(cd, qq, i); }], ['📋 Sao chép ảnh', function () { bao(goc, 'Đã sao chép ảnh'); }], ['🔍 Xem ảnh lớn', function () { hop(goc, 'Ảnh', '<img src="' + src + '" style="width:420px;max-width:100%">'); }]]); };
-          f.onclick = function () { bao(goc, 'Bấm chuột phải vào ảnh để lưu ảnh'); };
-          anh.appendChild(f);
-        })(i);
+        for (var i = 0; i < 8; i++) anh.appendChild(theAnh(cd, qq, i));
         ds.appendChild(anh);
       } else if (tbm === 'vid' || tbm === 'nws') {
         ds.innerHTML = dsKQ(qq).slice(0, 2).map(function (k) { return '<div class="thw-kq"><div class="u">' + H(k.u) + '</div><div class="t"><a data-u="' + H(k.u) + '">' + (tbm === 'vid' ? '▶ ' : '📰 ') + H(k.t) + '</a></div></div>'; }).join('');
@@ -2949,6 +3006,14 @@ var THK = (function () {
       }
       ds.querySelectorAll('a[data-u]').forEach(function (a) { a.onclick = function () { di(a.dataset.u); }; });
     }
+    function theAnh(cd, qq, i) {
+      var f = $e('figure'), src = anhSVG(cd, qq + i), ct = chuThichAnh(cd, qq, i);
+      f.innerHTML = '<img alt="' + H(ct) + '" src="' + src + '" draggable="false"><figcaption>' + H(ct) + '</figcaption>';
+      f.oncontextmenu = function (e) { e.preventDefault(); menu(goc, e.clientX, e.clientY, [['💾 Lưu ảnh thành… (Save image as)', function () { luuAnh(cd, qq, i); }], ['📋 Sao chép ảnh', function () { bao(goc, 'Đã sao chép ảnh'); }], ['🔍 Xem ảnh lớn', function () { hop(goc, 'Ảnh', '<img src="' + src + '" style="width:420px;max-width:100%">'); }]]); };
+      f.onclick = function () { bao(goc, 'Bấm chuột phải vào ảnh để lưu ảnh'); };
+      return f;
+    }
+    function themAnh(tr, cd, qq, n) { var g = $e('div', 'thw-anh'); for (var i = 0; i < n; i++) g.appendChild(theAnh(cd, qq, i)); tr.appendChild(g); }
     function luuAnh(cd, qq, i) {
       var tm = Object.keys(w.thu_muc), chonTM = 'ThucHanh';
       var nd = $e('div');
@@ -2964,16 +3029,22 @@ var THK = (function () {
       }], ['Huỷ (Cancel)', '', null, 1]]);
     }
     function trangBai(tr, u) {
-      var ten = decodeURIComponent(u.split('/')[1] || '').replace(/-/g, ' ');
+      var khoa = decodeURIComponent(u.split('/')[1] || ''), b = BAI[khoa], ten = khoa.replace(/-/g, ' ');
+      if (b) {
+        tr.innerHTML = '<div class="thw-bai"><h2 style="margin-top:0">' + H(b.t) + '</h2>' + b.p.map(function (x) { return '<p>' + H(x) + '</p>'; }).join('') + '<p style="color:#666;font-size:12.5px">Trang mô phỏng trong khung thực hành, tranh vẽ minh hoạ. Bấm chuột phải vào tranh để lưu.</p></div>';
+        themAnh(tr, b.a, b.t, b.n || 2);
+        return;
+      }
       tr.innerHTML = '<h2 style="margin-top:0;text-transform:capitalize">' + H(ten) + '</h2><p>Đây là trang mô phỏng trong khung thực hành, giới thiệu chung về «' + H(ten) + '».</p><p style="color:#666">(Trang mô phỏng — khung thực hành không ra Internet thật.)</p>';
     }
     function trangWiki(tr, u) {
       var ten = (u.split('/wiki/')[1] || '').replace(/_/g, ' ');
       var nd = '<div class="thw-wiki"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><b style="font-family:Georgia,serif;font-size:18px">📖 Wikipedia <span style="font-weight:400;font-size:13px">Bách khoa toàn thư mở</span></b><span><input class="wq" placeholder="Tìm trên Wikipedia"> <button class="wt">Tìm</button></span></div>';
       if (!ten) nd += '<h1>Trang Chính</h1><p>Chào mừng đến với Wikipedia tiếng Việt (trang mô phỏng). Em gõ tên bài viết vào ô tìm kiếm ở trên.</p>';
-      else if (TH_boDau(ten) === 'tuyen quang') nd += '<h1>Tuyên Quang</h1><p><b>Tuyên Quang</b> là một tỉnh thuộc vùng Trung du và miền núi phía Bắc Việt Nam.</p><p>Tỉnh nổi tiếng với <b>Lễ hội Thành Tuyên</b> (lễ hội rước đèn Trung thu) tổ chức hằng năm.</p><p style="color:#666">(Nội dung rút gọn dùng cho khung thực hành.)</p>';
+      else if (WIKI[TH_boDau(ten)]) { var wk = WIKI[TH_boDau(ten)]; nd += '<h1>' + H(wk[0]) + '</h1>' + wk[2].map(function (x) { return '<p>' + x + '</p>'; }).join('') + '<p style="color:#666">(Nội dung rút gọn dùng cho khung thực hành.)</p>'; }
       else nd += '<h1>' + H(ten) + '</h1><p>Khung thực hành chưa có bài viết này. Em thử tìm bài viết khác nhé.</p>';
       tr.innerHTML = nd + '</div>';
+      if (ten && WIKI[TH_boDau(ten)]) themAnh(tr, WIKI[TH_boDau(ten)][1], WIKI[TH_boDau(ten)][0], 2);
       var o = tr.querySelector('.wq');
       function tim() { var v = o.value.trim(); if (!v) return; ghiNK(kh, 'tim_wiki', v); di('vi.wikipedia.org/wiki/' + v.replace(/\s+/g, '_').replace(/^(.)/, function (x) { return x.toUpperCase(); })); }
       o.onkeydown = function (e) { e.stopPropagation(); if (e.key === 'Enter') tim(); }; tr.querySelector('.wt').onclick = tim;
