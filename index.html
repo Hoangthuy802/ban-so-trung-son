@@ -2818,12 +2818,20 @@ var THK = (function () {
         luuHoan(); x.dk = x.dk || []; if (x.dk.indexOf(chonTep) < 0) x.dk.push(chonTep); ghiNK(kh, 'dinh_kem', x.ten, chonTep); daSua(); ve();
       }], ['Huỷ (Cancel)', '', null, 1]]);
     }
+    /* trang giới thiệu sách (Wikipedia tiếng Việt, đã kiểm có thật) để HS chọn khi chèn liên kết ở sơ đồ về sách */
+    var SACH_HAY = [['Dế Mèn phiêu lưu ký', 'Tô Hoài', 'Dế_Mèn_phiêu_lưu_ký'], ['Đất rừng phương Nam', 'Đoàn Giỏi', 'Đất_rừng_phương_Nam'],
+      ['Tuổi thơ dữ dội', 'Phùng Quán', 'Tuổi_thơ_dữ_dội'], ['Tôi thấy hoa vàng trên cỏ xanh', 'Nguyễn Nhật Ánh', 'Tôi_thấy_hoa_vàng_trên_cỏ_xanh'],
+      ['Hoàng tử bé', 'Antoine de Saint-Exupéry', 'Hoàng_tử_bé'], ['Totto-chan bên cửa sổ', 'Kuroyanagi Tetsuko', 'Totto-chan_bên_cửa_sổ'],
+      ['Những tấm lòng cao cả', 'Edmondo De Amicis', 'Những_tấm_lòng_cao_cả'], ['Không gia đình', 'Hector Malot', 'Không_gia_đình']];
     function lienKet() {
       if (ctx.chiXem) return;
       var x = nut(chon); if (!x) return;
-      hop(goc, 'Hyperlink', '<div>Chủ đề: <b>' + H(x.ten) + '</b></div><div class="dong"><span>Địa chỉ (Address):</span><input type="text" class="u" placeholder="https://…" value="' + H(x.lk || '') + '"></div>',
+      var veSach = (sd.goc.ten + ' ' + x.ten).normalize('NFC').toLowerCase().indexOf('sách') >= 0;
+      var goiY = veSach ? '<div>📚 <b>Sách hay nên đọc</b> — bấm một cuốn để lấy liên kết:</div><div class="thk-ds sach">' + SACH_HAY.map(function (s) { return '<div data-u="https://vi.wikipedia.org/wiki/' + s[2] + '">📖 ' + H(s[0]) + ' — ' + H(s[1]) + '</div>'; }).join('') + '</div>' : '';
+      var h = hop(goc, 'Hyperlink', '<div>Chủ đề: <b>' + H(x.ten) + '</b></div><div class="dong"><span>Địa chỉ (Address):</span><input type="text" class="u" placeholder="https://…" value="' + H(x.lk || '') + '"></div>' + goiY,
         [['OK', 'chinh', function (nd) { var u = nd.querySelector('.u').value.trim(); if (!u) { bao(goc, 'Em nhập địa chỉ liên kết.'); return false; } luuHoan(); x.lk = u; ghiNK(kh, 'lien_ket', x.ten, u.slice(0, 120)); daSua(); ve(); }],
           ['Huỷ (Cancel)', '', null, 1], ['Gỡ liên kết (Remove Link)', '', function () { if (!x.lk) return; luuHoan(); x.lk = ''; ghiNK(kh, 'go_lien_ket', x.ten); daSua(); ve(); }]]);
+      h.nd.querySelectorAll('.sach div').forEach(function (o) { o.onclick = function () { h.nd.querySelectorAll('.sach div').forEach(function (z) { z.classList.toggle('on', z === o); }); h.nd.querySelector('.u').value = o.dataset.u; }; });
     }
     function luu(moiTen) {
       if (ctx.chiXem) return;
