@@ -3599,7 +3599,7 @@ function xemLai() {
 
 function batDauLam(r) {
   LB.phien = r.phien; LB.de = r.de; LB.cau = r.cau; LB.tl = r.traLoiTam || {}; LB.so = 0; LB.han = r.hanNop; LB.lech = r.bayGio - Date.now();
-  LB.dangNop = false; LB.hen = false; LB.dem = 0; LB.daKiem = {}; LB.goiYBac = {}; LB.roi = r.roiTab || 0;
+  LB.dangNop = false; LB.hen = false; LB.dem = 0; LB.daKiem = {}; LB.kqKiem = {}; LB.dangKiem = {}; LB.goiYBac = {}; LB.roi = r.roiTab || 0;
   $('tenDe').textContent = (r.de.cheDo === 'Ôn tập' ? '🎯 ' : '📝 ') + r.de.ten;
   $('thongTinHS').textContent = 'Mã HS: ' + r.maHS + ' · ' + r.cau.length + ' câu · ' + r.de.phut + ' phút · hết giờ máy tự thu bài' + (r.de.roiTabToiDa ? ' · rời màn hình ' + r.de.roiTabToiDa + ' lần là bị thu bài' : '');
   // dấu chìm mã HS chống chụp đề chia sẻ
@@ -3663,7 +3663,7 @@ function veCau() {
     v.innerHTML = '<div class="pa">' + c.pa.map(function (p, i) {
       return '<div class="lua' + (LB.tl[c.id] === p.k ? ' chon' : '') + '" data-k="' + p.k + '"><span class="ky">' + 'ABCD'[i] + '</span><span>' + an(p.t) + '</span></div>';
     }).join('') + '</div>';
-    v.querySelectorAll('.lua').forEach(function (o) { o.onclick = function () { if (daKiem) return; LB.tl[c.id] = Number(o.dataset.k); veCau(); }; });
+    v.querySelectorAll('.lua').forEach(function (o) { o.onclick = function () { if (daKiem || (LB.dangKiem || {})[c.id]) return; LB.tl[c.id] = Number(o.dataset.k); veCau(); }; });
   } else if (c.dang === 'DS') {
     var t = LB.tl[c.id] || {};
     v.innerHTML = c.pa.map(function (p, i) {
@@ -3672,7 +3672,7 @@ function veCau() {
     }).join('');
     v.querySelectorAll('.ds-dong').forEach(function (d) {
       d.querySelectorAll('button').forEach(function (b) {
-        b.onclick = function () { if (daKiem) return; var o = LB.tl[c.id] || {}; o[d.dataset.k] = b.dataset.v; LB.tl[c.id] = o; veCau(); };
+        b.onclick = function () { if (daKiem || (LB.dangKiem || {})[c.id]) return; var o = LB.tl[c.id] || {}; o[d.dataset.k] = b.dataset.v; LB.tl[c.id] = o; veCau(); };
       });
     });
   } else {
@@ -3695,7 +3695,9 @@ function veCau() {
   $('vungGoiY').innerHTML = onTap && (c.dang === 'NLC' || c.dang === 'DS') && !daKiem ? '<button class="nut phu2" id="nutGoiY">💡 Gợi ý (' + ((LB.goiYBac[c.id] || 0) + 1) + '/2)</button>' : '';
   if ($('nutGoiY')) $('nutGoiY').onclick = function () { xinGoiY(c); };
   $('chuGoiY').style.display = 'none';
-  if (!daKiem) { $('phanHoi').className = 'phan-hoi'; $('phanHoi').innerHTML = ''; }
+  $('phanHoi').className = 'phan-hoi'; $('phanHoi').innerHTML = '';
+  $('nutKiem').disabled = !!(LB.dangKiem || {})[c.id];
+  if (daKiem) veKetQuaKiem(c);
   $('nutTruoc').disabled = LB.so === 0;
   $('nutSau').textContent = LB.so === LB.cau.length - 1 ? '🏁 Xem lại & nộp' : 'Câu sau ▶';
   veTienDo();
@@ -3704,25 +3706,41 @@ function veCau() {
 function kiemCau() {
   var c = LB.cau[LB.so];
   if (!daTraLoi(c)) { canhBao('Em chọn đáp án trước đã nhé.', 2); return; }
-  goi('hsKiemCau', LB.phien, c.id, LB.tl[c.id]).then(function (r) {
-    LB.daKiem[c.id] = r.dung;
+  if (LB.dangKiem[c.id] || LB.daKiem[c.id] !== undefined) return;
+  var phien = LB.phien, chon = JSON.parse(JSON.stringify(LB.tl[c.id]));
+  LB.dangKiem[c.id] = 1; $('nutKiem').disabled = true;
+  goi('hsKiemCau', phien, c.id, chon).then(function (r) {
+    if (LB.phien !== phien) return;                       // đã sang bài khác
+    delete LB.dangKiem[c.id];
+    LB.daKiem[c.id] = r.dung; LB.kqKiem[c.id] = { r: r, chon: chon };
+    if (LB.cau[LB.so].id !== c.id) { veTienDo(); return; }   // em đã sang câu khác: chỉ ghi nhớ, không tô lên câu đang xem
+    veCau();
+    keu(r.dung ? 'dung' : 'sai'); if (r.dung) phaoGiay();
+  }).catch(function (e) {
+    if (LB.phien !== phien) return;
+    delete LB.dangKiem[c.id];
+    if (LB.cau[LB.so].id === c.id) $('nutKiem').disabled = false;
+    canhBao(e.message || e);
+  });
+}
+function veKetQuaKiem(c) {
+  var luu = (LB.kqKiem || {})[c.id]; if (!luu) return;
+    var r = luu.r, chon = luu.chon;
     if (c.dang === 'NLC') {
-      document.querySelectorAll('#vungTraLoi .lua').forEach(function (o) { var k = Number(o.dataset.k); if (k === r.dapAn) o.classList.add('dung'); else if (k === LB.tl[c.id]) o.classList.add('sai'); });
+      document.querySelectorAll('#vungTraLoi .lua').forEach(function (o) { var k = Number(o.dataset.k); if (k === r.dapAn) o.classList.add('dung'); else if (k === chon) o.classList.add('sai'); });
     } else {
-      document.querySelectorAll('#vungTraLoi .ds-dong').forEach(function (o) { var k = Number(o.dataset.k); o.classList.add(LB.tl[c.id][k] === r.dapAn[k] ? 'dung' : 'sai'); });
+      document.querySelectorAll('#vungTraLoi .ds-dong').forEach(function (o) { var k = Number(o.dataset.k); o.classList.add(chon[k] === r.dapAn[k] ? 'dung' : 'sai'); });
     }
     var ph = $('phanHoi');
     ph.className = 'phan-hoi ' + (r.dung ? 'dung' : 'sai');
     ph.innerHTML = linhVat(r.dung) + '<div><b>' + (r.dung ? 'Chính xác! 🎉' : (c.dang === 'DS' ? 'Em đúng ' + r.soYDung + '/' + c.pa.length + ' ý.' : 'Chưa đúng rồi.')) + '</b>' +
       (r.loi && r.loi.length ? '<div style="margin-top:4px">🔍 <b>Em đang nhầm:</b> ' + r.loi.map(an).join('; ') + '</div>' : '') +
       '<div style="margin-top:4px">📘 ' + an(r.giai) + (r.trang ? ' <span class="phu">(' + an(r.trang) + ')</span>' : '') + '</div></div>';
-    keu(r.dung ? 'dung' : 'sai'); if (r.dung) phaoGiay();
-    $('nutKiem').style.display = 'none'; $('vungGoiY').innerHTML = ''; veTienDo();
-  }).catch(function (e) { canhBao(e.message || e); });
 }
 function xinGoiY(c) {
   var bac = LB.goiYBac[c.id] || 0;
   goi('hsGoiY', LB.phien, c.id, bac).then(function (t) {
+    if (LB.cau[LB.so].id !== c.id) return;
     $('chuGoiY').style.display = 'block'; $('chuGoiY').innerHTML = '💡 <b>Gợi ý ' + (bac + 1) + ':</b> ' + an(t);
     LB.goiYBac[c.id] = Math.min(1, bac + 1);
     if ($('nutGoiY')) $('nutGoiY').textContent = '💡 Gợi ý (' + (LB.goiYBac[c.id] + 1) + '/2)';
